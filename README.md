@@ -65,7 +65,7 @@ Sample CSV templates remain in [`templates/`](templates/).
 2. In **Authentication → Sign In / Providers → Google**, enable Google Sign-In with your Google Cloud OAuth Web Client ID & Secret.
 3. In Google Cloud Console → Credentials, add `https://<YOUR-PROJECT-REF>.supabase.co/auth/v1/callback` to **Authorized redirect URIs**. *(No Drive or Sheets scopes are needed!)*
 4. In Supabase **Authentication → URL Configuration**:
-   - **Site URL**: `https://muffin-ledger.netlify.app` (or your deployed URL)
+   - **Site URL**: `https://muffin-pro.netlify.app` (or your deployed URL)
    - **Redirect URLs**: add `http://localhost:5173/**` and `https://<YOUR-SITE>/**`
 
 ### 2. Environment Variables

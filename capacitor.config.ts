@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Muffin',
   webDir: 'dist',
   server: {
-    url: 'https://muffin-ledger.netlify.app',
+    url: 'https://muffin-pro.netlify.app',
     cleartext: false,
     allowNavigation: [
       'accounts.google.com',
@@ -13,7 +13,7 @@ const config: CapacitorConfig = {
       '*.googleusercontent.com',
       '*.gstatic.com',
       '*.supabase.co',
-      'muffin-ledger.netlify.app',
+      'muffin-pro.netlify.app',
     ],
   },
   android: {
