@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="google-site-verification" content="p9OeMCg2FfVwJc-YaOmNJZe7ILvaxcSqK_P8Jqhf-2c" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Muffin</title>
+    <link rel="icon" type="image/svg+xml" href="/icons/muffin-icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon_192.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Muffin" />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="Muffin is a personal finance dashboard PWA. Sign in with Google to connect your own Sheet, track income, expenses, and investments, and keep your data in Drive."
+    />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      (function() {
+        window.__deferredPwaPrompt = null;
+        window.addEventListener('beforeinstallprompt', function(e) {
+          e.preventDefault();
+          window.__deferredPwaPrompt = e;
+        });
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Outfit:wght@500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Josefin+Sans:wght@400;500;600;700&family=Fredoka:wght@400;500;600;700&family=Exo+2:wght@400;500;600;700;800&family=Atkinson+Hyperlegible:wght@400;700&family=Syne:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var themes = {
+          classic: '#FAF5EF',
+          blueberry: '#F5F6FA',
+          pistachio: '#F6F8F3',
+          lavender: '#F8F6FC',
+          'velvet-light': '#FDF4F5',
+          'pure-light': '#FFFFFF',
+          chocolate: '#1C130D',
+          midnight: '#0B1120',
+          emerald: '#0B1612',
+          'lavender-dark': '#110C1D',
+          velvet: '#1A0C0E',
+          'obsidian-dark': '#09090B',
+        };
+        var darkThemes = {
+          classic: false,
+          blueberry: false,
+          pistachio: false,
+          lavender: false,
+          'velvet-light': false,
+          'pure-light': false,
+          chocolate: true,
+          midnight: true,
+          emerald: true,
+          'lavender-dark': true,
+          velvet: true,
+          'obsidian-dark': true,
+        };
+        var id = localStorage.getItem('muffinTheme');
+        if (id === 'caramel') id = 'midnight';
+        if (!themes.hasOwnProperty(id)) {
+          var legacy = localStorage.getItem('themeMode');
+          if (legacy === 'dark') id = 'chocolate';
+          else id = 'classic';
+        }
+        var isDark = !!darkThemes[id];
+        var themeColor = themes[id] || themes.classic;
+        var root = document.documentElement;
+        root.setAttribute('data-theme', id);
+        root.classList.toggle('dark', isDark);
+        root.style.colorScheme = isDark ? 'dark' : 'light';
+        root.style.backgroundColor = themeColor;
+        if (document.body) {
+          document.body.style.backgroundColor = themeColor;
+        }
+
+        // Set status bar theme color
+        var themeMetaTags = document.querySelectorAll('meta[name="theme-color"]');
+        themeMetaTags.forEach(function(m) { m.setAttribute('content', themeColor); });
+        var appleStatusBarMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+        if (appleStatusBarMeta) {
+          appleStatusBarMeta.setAttribute('content', 'black-translucent');
+        }
+
+        var fonts = {
+          muffin: {
+            body: "'Plus Jakarta Sans', 'Outfit', 'DM Sans', ui-sans-serif, system-ui, sans-serif",
+            display: "'Outfit', 'Plus Jakarta Sans', sans-serif",
+          },
+          josefin: {
+            body: "'Josefin Sans', ui-sans-serif, system-ui, sans-serif",
+            display: "'Josefin Sans', ui-sans-serif, system-ui, sans-serif",
+          },
+          fredoka: {
+            body: "'Fredoka', ui-sans-serif, system-ui, sans-serif",
+            display: "'Fredoka', ui-sans-serif, system-ui, sans-serif",
+          },
+          exo: {
+            body: "'Exo 2', ui-sans-serif, system-ui, sans-serif",
+            display: "'Exo 2', ui-sans-serif, system-ui, sans-serif",
+          },
+          atkinson: {
+            body: "'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif",
+            display: "'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif",
+          },
+          syne: {
+            body: "'Syne', ui-sans-serif, system-ui, sans-serif",
+            display: "'Syne', ui-sans-serif, system-ui, sans-serif",
+          },
+          bricolage: {
+            body: "'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif",
+            display: "'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif",
+          },
+        };
+        var fontId = localStorage.getItem('muffinFont');
+        if (!fonts.hasOwnProperty(fontId)) fontId = 'muffin';
+        var font = fonts[fontId];
+        document.documentElement.setAttribute('data-font', fontId);
+        document.documentElement.style.setProperty('--font-body', font.body);
+        document.documentElement.style.setProperty('--font-display', font.display);
+        document.documentElement.style.fontFamily = font.body;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

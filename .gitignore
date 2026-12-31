@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+dev-dist/
+
+# Local env / Netlify
+.env
+.env.*
+!.env.example
+.netlify/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Showcase capture artifacts (regenerate via scripts)
+docs/showcase/screens/
