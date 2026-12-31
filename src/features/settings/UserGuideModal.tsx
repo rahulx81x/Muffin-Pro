@@ -137,7 +137,7 @@ export function UserGuideModal({
               }`}
             >
               <Database className="h-3.5 w-3.5" />
-              Sheet Setup
+              Import &amp; Backup
             </button>
             <button
               type="button"
@@ -186,12 +186,11 @@ export function UserGuideModal({
                       <MuffinIcon className="muffin-icon h-4 w-4 text-primary" /> Welcome to Muffin!
                     </h3>
                   <p className="text-xs text-text-secondary leading-relaxed">
-                    Muffin connects your Google Sheet to a mobile dashboard. Log credits,
-                    debits, and investments with category chips, amount math, and live
-                    net-balance tracking. Home greets you by name; Settings shows your signed-in
-                    Google account. Customize with 6 muffin themes and 7 display fonts.
-                    Install as a full PWA (prefer Install app on Android) — balances always
-                    load from your sheet over the network.
+                    Muffin stores your personal finance ledger in a private Supabase Postgres
+                    database protected by Row Level Security. Log credits, debits, and
+                    investments with category chips, amount math, and live net-balance
+                    tracking. Import your existing Google Sheet via .xlsx or CSV, or export JSON/CSV
+                    backups anytime from Settings or Ledger.
                   </p>
                 </div>
 
@@ -249,7 +248,7 @@ export function UserGuideModal({
                       <Zap className="h-4 w-4 fill-current text-primary" /> 1-Tap Batch Logging
                     </div>
                     <p className="text-xs text-text-muted">
-                      When scheduled dates arrive, a frosted alert banner appears at the top of Home and Ledger. Tap <strong>Log All Due</strong> to write all entries to your Google Sheet in one step.
+                      When scheduled dates arrive, a frosted alert banner appears at the top of Home and Ledger. Tap <strong>Log All Due</strong> to save all entries to your Supabase database in one step.
                     </p>
                   </div>
 
@@ -265,9 +264,9 @@ export function UserGuideModal({
 
                 <div className="space-y-2">
                   <div className="rounded-xl border border-border/80 bg-surface p-3 space-y-1">
-                    <h4 className="text-xs font-bold text-text">Zero-Database Sheet Sync</h4>
+                    <h4 className="text-xs font-bold text-text">Cloud-Synced Recurring Rules</h4>
                     <p className="text-xs text-text-muted">
-                      Recurring rules are synced directly to your Google Sheet's <code>Recipe</code> tab. They follow your account across mobile and desktop without external databases.
+                      Recurring rules are synced to your private Supabase Postgres account and follow you seamlessly across mobile and desktop.
                     </p>
                   </div>
 
@@ -284,14 +283,13 @@ export function UserGuideModal({
             {activeTab === 'sheets' && (
               <div className="space-y-4">
                 <h3 className="font-display text-sm font-bold text-text">
-                  Google Sheet Workbook Structure
+                  CSV Import &amp; Export Structure
                 </h3>
                 <p className="text-xs text-text-muted leading-relaxed">
-                  One Google Sheet workbook with three fixed tabs. Prefer{' '}
+                  Import an existing Google Sheet workbook (<strong>File &rarr; Download &rarr; .xlsx</strong>), individual CSV tabs, or a JSON backup via <strong>Ledger &rarr; Import</strong> or <strong>Profile &rarr; Settings &rarr; Import / Backup</strong>. Prefer{' '}
                   <code className="text-primary">YYYY-MM-DD</code> dates and keep the header
-                  row. App-created sheets include an optional{' '}
-                  <code className="text-primary">Id</code> column so edits stay stable if rows
-                  shift. Sample CSVs: <code className="text-primary">templates/</code>.
+                  row. An optional <code className="text-primary">Id</code> column keeps
+                  re-imports idempotent without duplicates. Sample CSVs: <code className="text-primary">templates/</code>.
                 </p>
 
                 <div className="space-y-2 text-xs font-mono">
@@ -430,9 +428,9 @@ export function UserGuideModal({
                     Is my financial data private?
                   </h4>
                   <p className="text-xs text-text-muted leading-relaxed">
-                    Yes. Transactions stay in your personal Google Sheet. Muffin does not
-                    sell data or train AI models on it. See Privacy Policy and Terms under
-                    Settings.
+                    Yes. Your rows live in Supabase Postgres isolated per account with Row
+                    Level Security (RLS). Muffin does not sell data or train AI models on it.
+                    Export JSON or CSV backups anytime from Settings.
                   </p>
                 </div>
 
@@ -443,8 +441,7 @@ export function UserGuideModal({
                   <p className="text-xs text-text-muted leading-relaxed">
                     Investment rows tagged Provident Fund / PF / EPF / PPF appear on Home →
                     More Details. They are excluded from counted investment, the breakup
-                    pie, and net balance. Edit/delete prefers a stable sheet Id when present
-                    so rows stay correct if the sheet is reordered.
+                    pie, and net balance. Every transaction has a stable UUID in Postgres.
                   </p>
                 </div>
 
@@ -453,11 +450,11 @@ export function UserGuideModal({
                     How does the Planner work?
                   </h4>
                   <p className="text-xs text-text-muted leading-relaxed">
-                    Open Insights → Planner. Choose <strong className="text-text">Current Month</strong> to layer staged
-                    what-if entries on top of your real Google Sheet data for the current month,
-                    or <strong className="text-text">Blank</strong> for a 100% in-memory sandbox with no sheet data mixed in.
+                    Open the <strong className="text-text">Planner</strong> tab (3rd tab). Choose <strong className="text-text">Current Month</strong> to layer staged
+                    what-if entries on top of your real saved data for the current month,
+                    or <strong className="text-text">Blank</strong> for a 100% in-memory sandbox with no saved data mixed in.
                     KPIs (credits, debits, investment, net liquid, savings %, closing cash) update
-                    live. Planner entries never write back to your Google Sheet.
+                    live. Planner entries never write back to your database.
                   </p>
                 </div>
 
@@ -467,7 +464,7 @@ export function UserGuideModal({
                   </h4>
                   <p className="text-xs text-text-muted leading-relaxed">
                     The app shell can install as a PWA. Live KPIs and ledger data need a
-                    network connection to your sheet. Planner what-if rows stay on this
+                    network connection to Supabase. Planner what-if rows stay on this
                     device only.
                   </p>
                 </div>

@@ -828,7 +828,7 @@ export function TransactionForm({
             <span className="font-display text-xs font-bold uppercase tracking-wider text-text-muted">
               Realized Profit / Loss (P/L)
             </span>
-            <span className="text-[11px] text-text-muted">Auto-logs to Sheet</span>
+            <span className="text-[11px] text-text-muted">Auto-saves linked P/L</span>
           </div>
 
           <div className="grid grid-cols-3 rounded-xl border border-border/70 bg-canvas/80 p-1 gap-1">

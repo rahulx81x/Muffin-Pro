@@ -12,6 +12,7 @@ const config: CapacitorConfig = {
       '*.google.com',
       '*.googleusercontent.com',
       '*.gstatic.com',
+      '*.supabase.co',
       'muffin-ledger.netlify.app',
     ],
   },

@@ -10,7 +10,7 @@ export type {
   TransactionType,
 } from '@shared';
 
-export type AppTab = 'home' | 'ledger' | 'insights' | 'settings';
+export type AppTab = 'home' | 'insights' | 'planner' | 'ledger' | 'settings';
 
 export type MetricKey =
   | 'currentMonthIncome'

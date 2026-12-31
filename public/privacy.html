@@ -133,45 +133,40 @@
   <div class="container">
     <div class="card">
       <h1 class="page-title">Privacy Policy</h1>
-      <p><strong>Effective Date:</strong> August 10, 2026</p>
+      <p><strong>Effective Date:</strong> December 31, 2026</p>
 
-      <p>Muffin is an independently developed personal software application created and maintained by <strong>Rahul Gouri</strong> ("the Developer"). This Privacy Policy explains how Muffin accesses, uses, stores, and protects user information when you connect your Google Account to the Muffin Progressive Web App.</p>
+      <p>Muffin is an independently developed personal software application created and maintained by <strong>Rahul Gouri</strong> ("the Developer"). Muffin is not a corporate organization or business entity. This Privacy Policy explains how Muffin accesses, uses, stores, and protects user information when you sign in to the Muffin Progressive Web App.</p>
 
       <h2>1. Information We Access and Process</h2>
-      <p>Muffin requests access to your Google Account solely to enable core personal finance features:</p>
+      <p>Muffin requests only the minimal information required to run your personal finance dashboard:</p>
       <ul>
-        <li><strong>Google Account Information:</strong> Your email address and basic profile identifier (used to create and identify your private session).</li>
-        <li><strong>Google Sheets Data:</strong> Read and write access to the specific Google Sheet workbook you connect to Muffin (to log Income, Expense, and Investment transactions).</li>
+        <li><strong>Google Account Information:</strong> Your email address, display name, and profile picture (used solely to authenticate you via Supabase Auth). Muffin does <strong>not</strong> request access to your Google Drive or Google Sheets.</li>
+        <li><strong>Finance Entries You Provide:</strong> Transactions, starting balances, initial investments, and recurring rules that you manually enter or import via CSV/JSON.</li>
       </ul>
 
-      <div class="alert-box">
-        <strong>Google API Limited Use Disclosure:</strong> Muffin's use and transfer to any other app of information received from Google APIs will adhere to <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.
-      </div>
+      <h2>2. Data Storage &amp; Privacy</h2>
+      <p>Your financial records, starting balances, and recurring rules are stored in a <strong>Supabase Postgres</strong> database protected by Row Level Security (RLS), isolating every row to your authenticated user ID. Only your signed-in session can read or modify your data. There is no corporate ad network, tracker, or central analytics warehouse.</p>
 
-      <h2>2. Data Storage & Privacy</h2>
-      <p>All your financial transaction records, opening balances, recurring rules, and investment baselines remain stored entirely inside your personal Google Account spreadsheet across dedicated <code>Income</code>, <code>Expense</code>, <code>Investment</code>, <code>Recipe</code>, and <code>Rules</code> tabs in Google Drive. Muffin does not operate a central external database storing your bank statements, income, or financial history. Only non-financial operational metadata (linked spreadsheet ID and title) is saved to your user record in Netlify Blobs.</p>
-
-      <h2>3. Cookies, Sessions & Local Storage</h2>
-      <p>Muffin uses browser storage technologies strictly for authentication and app operation:</p>
+      <h2>3. Sessions &amp; Local Storage</h2>
+      <p>Muffin uses browser storage strictly for authentication and app preferences:</p>
       <ul>
-        <li><strong>Session Cookie (httpOnly):</strong> An encrypted session cookie (<code>muffin_session</code>) stores your authorization state securely so you stay signed in.</li>
-        <li><strong>Local Storage:</strong> Your browser stores local preferences on your device, including selected theme (<code>muffinTheme</code>), display font (<code>muffinFont</code>), amount masking toggle (<code>valuesMasked</code>), local Recipe cache (<code>muffinRecipe</code>), and temporary Planner entries (<code>plannerTransactions</code>).</li>
+        <li><strong>Supabase Auth Session:</strong> Standard Supabase session storage keeps you signed in and automatically refreshes your short-lived access token.</li>
+        <li><strong>Local Storage:</strong> Your browser stores local preferences on your device, including selected theme (<code>muffinTheme</code>), display font (<code>muffinFont</code>), amount masking toggle (<code>valuesMasked</code>), local Recipe cache (<code>muffinRecipe</code>), and temporary Planner what-if entries.</li>
       </ul>
 
-      <h2>4. Data Sharing & Third Parties</h2>
-      <p>Muffin does not sell, rent, trade, or share user data with third-party advertisers, data brokers, or marketing partners. Data accessed from Google APIs is never used to train generalized AI or machine learning models.</p>
+      <h2>4. Data Sharing &amp; Third Parties</h2>
+      <p>Muffin does not sell, rent, trade, or share user data with third-party advertisers, data brokers, or marketing partners. Your financial data is never used to train generalized AI or machine learning models.</p>
 
-      <h2>5. User Rights & Data Deletion</h2>
+      <h2>5. User Rights, Portability &amp; Data Deletion</h2>
       <p>You have full control over your personal finance data:</p>
       <ul>
-        <li><strong>Google Drive Data:</strong> You can edit or delete your financial records at any time directly inside your Google Sheet in Google Drive.</li>
-        <li><strong>App Access Revocation:</strong> You can revoke Muffin's access to your Google Account at any time via your <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Google Security Settings</a>.</li>
-        <li><strong>Unlinking Sheet:</strong> You can unlink your spreadsheet in-app by clicking your spreadsheet title in the header.</li>
-        <li><strong>Account Deletion:</strong> Logging out terminates your session. If you wish to permanently delete your linked configuration record from Netlify Blobs, contact the developer at <a href="mailto:rahulgouri072@gmail.com" style="color: var(--primary);">rahulgouri072@gmail.com</a>.</li>
+        <li><strong>Export Anytime:</strong> Download your entire account as a JSON snapshot or Google Sheets-compatible CSV files from <strong>Settings &rarr; Backup / Import</strong>.</li>
+        <li><strong>Google Sign-In Revocation:</strong> You can revoke Muffin's sign-in access anytime via your <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Google Security Settings</a>.</li>
+        <li><strong>Account Deletion:</strong> Logging out ends your session on the device. To permanently delete your Supabase account and all associated rows, contact the developer at <a href="mailto:rahulgouri072@gmail.com" style="color: var(--primary);">rahulgouri072@gmail.com</a>.</li>
       </ul>
 
       <h2>6. Data Retention</h2>
-      <p>All financial transaction and recipe configuration data resides entirely in your personal Google Sheet and is retained as long as you maintain the sheet in Google Drive. Operational sheet connection metadata (linked sheet ID and title) is retained in Netlify Blobs until you request deletion or revoke account access.</p>
+      <p>Your financial records remain stored in your private Supabase Postgres account until you delete them or request account deletion. Local Planner entries remain only on your device until cleared.</p>
 
       <h2>7. Children's Privacy</h2>
       <p>Muffin is not intended for use by children under the age of 13. We do not knowingly collect or solicit personal information from children.</p>

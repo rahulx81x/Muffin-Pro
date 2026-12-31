@@ -1,12 +1,14 @@
 import { motion } from 'framer-motion';
 import {
+  Database,
+  Download,
   LayoutDashboard,
-  Link2,
   ShieldCheck,
-  Sheet,
 } from 'lucide-react';
+import { useState } from 'react';
 import { pageTransition, springSoft } from '../../lib/motion';
-import { AUTH_START_URL } from '../../api/client';
+import { signInWithGoogle } from '../../api/client';
+import { isSupabaseConfigured } from '../../lib/supabase';
 import { MuffinIcon } from '../../components/ui/MuffinIcon';
 
 interface SignInScreenProps {
@@ -15,18 +17,18 @@ interface SignInScreenProps {
 
 const STEPS = [
   {
-    title: 'Connect your sheet',
-    body: 'Link an existing Google Sheet or let Muffin create Income, Expense, and Investment tabs for you.',
-    Icon: Link2,
+    title: 'Fast, private database',
+    body: 'Sign in with Google — your transactions, starting balances, and recurring rules sync securely to your own private Postgres account.',
+    Icon: Database,
   },
   {
-    title: 'Log money your way',
-    body: 'Add transactions in the app or edit the sheet directly — both stay in sync automatically.',
-    Icon: Sheet,
+    title: 'Import or export anytime',
+    body: 'Bring your existing Google Sheet via .xlsx or CSV import, and export JSON or CSV backups whenever you want.',
+    Icon: Download,
   },
   {
     title: 'See the full picture',
-    body: 'Balances, spending, and net balance on an installable PWA dashboard that works offline.',
+    body: 'Balances, spending, investments, and scenarios in an installable PWA dashboard across web and Android.',
     Icon: LayoutDashboard,
   },
 ] as const;
@@ -55,6 +57,24 @@ function GoogleMark({ className }: { className?: string }) {
 }
 
 export function SignInScreen({ authError }: SignInScreenProps) {
+  const [busy, setBusy] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const errorMessage = localError || authError;
+
+  async function handleSignIn() {
+    setLocalError(null);
+    setBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setLocalError(
+        err instanceof Error ? err.message : 'Could not start Google sign-in.'
+      );
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-canvas text-text transition-theme">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -81,7 +101,7 @@ export function SignInScreen({ authError }: SignInScreenProps) {
           {/* Hero + CTA */}
           <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
-              Personal finance · Google Sheets
+              Personal finance · Cloud synced
             </p>
             <h1 className="mt-3 flex items-center justify-center gap-3 font-display text-4xl font-extrabold tracking-[-0.04em] sm:text-5xl lg:justify-start lg:text-[3.35rem]">
               <MuffinIcon className="muffin-icon h-10 w-10 text-primary sm:h-12 sm:w-12" />
@@ -90,35 +110,37 @@ export function SignInScreen({ authError }: SignInScreenProps) {
               </span>
             </h1>
             <p className="mt-3 max-w-md font-display text-xl font-semibold leading-snug tracking-[-0.02em] text-text sm:text-2xl">
-              Your sheet, baked into a live dashboard
+              Your money, baked into a live dashboard
             </p>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-text-secondary sm:text-[15px]">
-              Track credits, debits, and investments with a Google Sheet you
-              own. Muffin turns that workbook into a cozy installable app —
-              your records stay in Drive, not on our servers.
+              Track credits, debits, and investments in a cozy installable app.
+              Powered by Supabase Postgres with row-level security — only your
+              account can read or edit your records.
             </p>
 
-            {authError ? (
+            {errorMessage ? (
               <p
                 className="mt-5 w-full max-w-md rounded-xl border border-amber-200/80 bg-amber-50/90 px-3 py-2 text-left text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
                 role="alert"
               >
-                {authError}
+                {errorMessage}
               </p>
             ) : null}
 
-            <motion.a
-              href={AUTH_START_URL}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+            <motion.button
+              type="button"
+              disabled={busy || !isSupabaseConfigured}
+              onClick={() => void handleSignIn()}
+              whileHover={{ scale: busy ? 1 : 1.02 }}
+              whileTap={{ scale: busy ? 1 : 0.97 }}
               transition={springSoft}
-              className="soft-glow mt-7 inline-flex w-full max-w-md items-center justify-center gap-2.5 rounded-2xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground shadow-glow sm:py-4 sm:text-[15px]"
+              className="soft-glow mt-7 inline-flex w-full max-w-md items-center justify-center gap-2.5 rounded-2xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground shadow-glow disabled:opacity-60 sm:py-4 sm:text-[15px]"
             >
               <GoogleMark className="h-5 w-5 rounded-sm bg-white p-0.5" />
-              Sign in with Google
-            </motion.a>
+              {busy ? 'Redirecting…' : 'Sign in with Google'}
+            </motion.button>
             <p className="mt-3 max-w-md text-xs text-text-muted">
-              Free Google account required · Your sheet stays in your Drive
+              Free Google account required · Basic profile only (no Drive access)
             </p>
           </div>
 
@@ -163,13 +185,13 @@ export function SignInScreen({ authError }: SignInScreenProps) {
                 </div>
                 <div>
                   <h2 className="font-display text-sm font-bold text-text">
-                    Why Google access is needed
+                    Private by design
                   </h2>
                   <p className="mt-1.5 text-xs leading-relaxed text-text-secondary sm:text-[13px]">
-                    Sign-in authenticates you and grants access only to the
-                    spreadsheet you choose. We use your email for login and
-                    Sheets solely to sync personal finance entries. We don’t
-                    sell your data or keep transaction history on our servers.
+                    Muffin only requests your basic Google identity (email, name,
+                    avatar) to sign you in. Your ledger is stored in a Supabase
+                    Postgres database isolated by row-level security, never sold,
+                    and exportable anytime as JSON or CSV.
                   </p>
                   <p className="mt-2 text-xs text-text-secondary">
                     Independently built by Rahul Gouri ·{' '}

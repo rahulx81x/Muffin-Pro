@@ -87,9 +87,9 @@ export function AboutModal({
             </div>
 
             <p className="mt-3 text-sm leading-relaxed text-text-secondary">
-              A cozy personal finance PWA that turns your Google Sheet into a live
-              dashboard — credits, debits, investments, Provident Fund tracking,
-              and net balance — baked for the phone and installable as an app.
+              A cozy personal finance PWA backed by Supabase Postgres — credits,
+              debits, investments, Provident Fund tracking, CSV migration, and
+              net balance — baked for the phone and installable as an app.
             </p>
 
             <p className="mt-3 text-sm leading-relaxed text-text-secondary">
@@ -99,7 +99,7 @@ export function AboutModal({
 
             <p className="mt-3 text-sm leading-relaxed text-text-secondary">
               Stack: React, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide,
-              Netlify Functions, Google Sheets, and Workbox PWA. Built with Antigravity,
+              Supabase Postgres &amp; Auth, and Workbox PWA. Built with Antigravity,
               Cursor, and GitHub Copilot.
             </p>
 

@@ -26,7 +26,7 @@ export default defineConfig({
         name: 'Muffin',
         short_name: 'Muffin',
         description:
-          'Muffin — track income, expenses, and investments from a Google Sheet on your phone',
+          'Muffin — track income, expenses, and investments on your phone with Supabase sync',
         lang: 'en',
         start_url: '/',
         scope: '/',
@@ -81,8 +81,8 @@ export default defineConfig({
               ],
             },
           },
-          ...(['GET', 'POST', 'PUT', 'DELETE'] as const).map((method) => ({
-            urlPattern: /\/\.netlify\/functions\//,
+          ...(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const).map((method) => ({
+            urlPattern: /\.supabase\.co\/(rest|auth)\//,
             handler: 'NetworkOnly' as const,
             method,
           })),

@@ -83,46 +83,37 @@ export function PrivacyModal({ open, onClose }: PrivacyModalProps) {
 
             <div className="mt-4 space-y-3.5 text-xs text-text-secondary">
               <p>
-                At <strong>Muffin</strong>, your privacy is paramount. All your financial transactions, opening balances, and investment baselines are stored inside your own personal Google Account spreadsheet across dedicated <code>Income</code>, <code>Expense</code>, <code>Investment</code>, and <code>Recipe</code> tabs. Zero financial values are stored in central cloud databases or Blobs.
+                <strong>Muffin</strong> is an independently developed personal software application created by <strong>Rahul Gouri</strong> (not a corporate organization or business entity). Your financial transactions, starting balances, and recurring rules are stored in a Supabase Postgres database isolated per account with Row Level Security (RLS), so only your authenticated account can read or modify your records.
               </p>
 
               <div className="rounded-2xl border border-primary/30 bg-primary/10 p-3.5 text-text">
                 <h3 className="font-bold text-primary mb-1 text-xs">
-                  Google API Limited Use Disclosure
+                  Minimal Google Sign-In
                 </h3>
                 <p className="text-[11px] leading-relaxed">
-                  Muffin's use and transfer to any other app of information received from Google APIs will adhere to{' '}
-                  <a
-                    href="https://developers.google.com/terms/api-services-user-data-policy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-bold underline text-primary"
-                  >
-                    Google API Services User Data Policy
-                  </a>
-                  , including Limited Use requirements.
+                  Muffin uses Google Sign-In via Supabase Auth solely to verify your identity (basic email, display name, and avatar). It does <strong>not</strong> request access to your Google Drive or Google Sheets.
                 </p>
               </div>
 
               <div>
                 <h4 className="font-bold text-text mb-1">1. Information Collected</h4>
                 <ul className="list-disc pl-4 space-y-1">
-                  <li>Google Account email & display name for login authentication.</li>
-                  <li>Google Sheets spreadsheet data for authorized personal budget syncing.</li>
+                  <li>Google Account email, display name, and avatar for login authentication.</li>
+                  <li>Financial transactions, starting balances, and recurring rules you enter or import.</li>
                 </ul>
               </div>
 
               <div>
                 <h4 className="font-bold text-text mb-1">2. Zero Commercial Use or AI Training</h4>
                 <p>
-                  We do NOT sell, rent, trade, or share your financial data with third parties. Your data is NEVER used for advertising targeting or training artificial intelligence (AI) models.
+                  Your data is NOT sold, rented, traded, or shared with third parties for advertising or training artificial intelligence (AI) models.
                 </p>
               </div>
 
               <div>
-                <h4 className="font-bold text-text mb-1">3. Full Access Control</h4>
+                <h4 className="font-bold text-text mb-1">3. Portability &amp; Control</h4>
                 <p>
-                  You can revoke access anytime via{' '}
+                  Export your entire account anytime as JSON or Google Sheets-compatible CSV files from <strong>Settings &rarr; Backup / Import</strong>, or revoke Google sign-in anytime via{' '}
                   <a
                     href="https://myaccount.google.com/permissions"
                     target="_blank"

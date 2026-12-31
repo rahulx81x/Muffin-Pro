@@ -48,7 +48,10 @@ export function sanitizeRecurringRule(item: unknown): RecurringRule | null {
     comment: row.comment ? String(row.comment).trim() : undefined,
     active: row.active !== false,
     autoPrompt: row.autoPrompt !== false,
-    lastLoggedMonth: typeof row.lastLoggedMonth === 'string' ? row.lastLoggedMonth.trim() : undefined,
+    lastLoggedMonth:
+      typeof row.lastLoggedMonth === 'string' && row.lastLoggedMonth.trim()
+        ? row.lastLoggedMonth.trim()
+        : undefined,
     endDate: typeof row.endDate === 'string' && row.endDate.trim() ? row.endDate.trim() : undefined,
     createdAt: typeof row.createdAt === 'string' && row.createdAt ? row.createdAt : new Date().toISOString(),
   };

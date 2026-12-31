@@ -4,7 +4,7 @@ import {
   Home,
   NotebookTabs,
   Plus,
-  Settings,
+  Sparkles,
 } from 'lucide-react';
 import type { AppTab } from '../../domain/types';
 import { springLayout, springSoft } from '../../lib/motion';
@@ -22,8 +22,8 @@ const leftTabs: { id: AppTab; label: string }[] = [
 ];
 
 const rightTabs: { id: AppTab; label: string }[] = [
+  { id: 'planner', label: 'Planner' },
   { id: 'ledger', label: 'Ledger' },
-  { id: 'settings', label: 'Settings' },
 ];
 
 function TabIcon({ id, active }: { id: AppTab; active: boolean }) {
@@ -31,11 +31,11 @@ function TabIcon({ id, active }: { id: AppTab; active: boolean }) {
   const stroke = active ? 2.4 : 2;
 
   if (id === 'home') return <Home className={className} strokeWidth={stroke} />;
-  if (id === 'ledger')
-    return <NotebookTabs className={className} strokeWidth={stroke} />;
   if (id === 'insights')
     return <BarChart3 className={className} strokeWidth={stroke} />;
-  return <Settings className={className} strokeWidth={stroke} />;
+  if (id === 'planner')
+    return <Sparkles className={className} strokeWidth={stroke} />;
+  return <NotebookTabs className={className} strokeWidth={stroke} />;
 }
 
 function NavTab({

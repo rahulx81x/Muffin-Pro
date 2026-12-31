@@ -98,7 +98,7 @@ export function RecurringDueBanner({
             {logging ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Logging to Sheet...</span>
+                <span>Saving entries...</span>
               </>
             ) : (
               <>

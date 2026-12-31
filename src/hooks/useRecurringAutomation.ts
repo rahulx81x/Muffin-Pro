@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { TAB_BY_TYPE } from '@shared';
-import type { SheetRowData, Transaction } from '../domain/types';
+import type { Transaction } from '../domain/types';
 import { createTransaction } from '../api/client';
-import { calculateRecurringDueSummary, getRecurringRuleLogDate } from '../domain/recurring';
+import {
+  calculateRecurringDueSummary,
+  getRecurringRuleLogDate,
+} from '../domain/recurring';
 import { useRecipeConfig } from './useRecipeConfig';
 import type { RecurringRule } from '@shared';
 
@@ -19,24 +21,19 @@ function matchesExistingTransaction(
   logDate: string,
   transactions: Transaction[]
 ): boolean {
-  const monthKey = logDate.slice(0, 7); // 'YYYY-MM'
+  const monthKey = logDate.slice(0, 7);
   const ruleCat = rule.category.toLowerCase().trim();
 
   return transactions.some((tx) => {
     if (tx.type !== rule.type) return false;
     if (Math.abs(tx.amount - rule.amount) > 0.01) return false;
     if (tx.date.slice(0, 7) !== monthKey) return false;
-
-    const txCat = (tx.category || '').toLowerCase().trim();
-
-    // Category + type + amount + month must all match (strong duplicate signal)
-    return txCat === ruleCat;
+    return (tx.category || '').toLowerCase().trim() === ruleCat;
   });
 }
 
 export function useRecurringAutomation({
   transactions = [],
-  onTransactionsCreated,
   onRefreshTransactions,
   onStatusMessage,
   onError,
@@ -44,11 +41,14 @@ export function useRecurringAutomation({
   const { recurringRules, markRulesLogged } = useRecipeConfig();
   const [logging, setLogging] = useState(false);
   const inFlightIdsRef = useRef<Set<string>>(new Set());
-  const [sessionDismissedMonth, setSessionDismissedMonth] = useState<string | null>(null);
+  const [sessionDismissedMonth, setSessionDismissedMonth] = useState<
+    string | null
+  >(null);
 
-  const dueSummary = useMemo(() => {
-    return calculateRecurringDueSummary(recurringRules);
-  }, [recurringRules]);
+  const dueSummary = useMemo(
+    () => calculateRecurringDueSummary(recurringRules),
+    [recurringRules]
+  );
 
   const isDismissed = sessionDismissedMonth === dueSummary.monthKey;
 
@@ -67,38 +67,27 @@ export function useRecurringAutomation({
       inFlightIdsRef.current.add(rule.id);
       setLogging(true);
       try {
-        const tabName = TAB_BY_TYPE[rule.type];
         const logDate = getRecurringRuleLogDate(rule);
 
-        // Pre-check for duplicate transaction in this billing cycle
         if (matchesExistingTransaction(rule, logDate, transactions)) {
           await markRulesLogged([rule.id], dueSummary.monthKey);
           onStatusMessage?.(`"${rule.name}" already logged for this month.`);
           return true;
         }
 
-        const rowData: SheetRowData =
-          rule.type === 'investment'
-            ? {
-                Date: logDate,
-                Category: rule.category,
-                Amount: rule.amount,
-                'Investment Type': rule.investmentType || rule.category,
-                Comment: rule.comment || rule.name,
-              }
-            : {
-                Date: logDate,
-                Category: rule.category,
-                Amount: rule.amount,
-                Comment: rule.comment || rule.name,
-              };
-
-        const res = await createTransaction(tabName, rowData);
+        await createTransaction({
+          type: rule.type,
+          date: logDate,
+          category: rule.category,
+          amount: rule.amount,
+          investmentType:
+            rule.type === 'investment'
+              ? rule.investmentType || rule.category
+              : undefined,
+          comment: rule.comment || rule.name,
+        });
         await markRulesLogged([rule.id], dueSummary.monthKey);
-
-        if (res.transactions?.length && onTransactionsCreated) {
-          onTransactionsCreated(res.transactions);
-        } else if (onRefreshTransactions) {
+        if (onRefreshTransactions) {
           await onRefreshTransactions();
         }
 
@@ -115,7 +104,14 @@ export function useRecurringAutomation({
         setLogging(false);
       }
     },
-    [transactions, dueSummary.monthKey, markRulesLogged, onTransactionsCreated, onRefreshTransactions, onStatusMessage, onError]
+    [
+      transactions,
+      dueSummary.monthKey,
+      markRulesLogged,
+      onRefreshTransactions,
+      onStatusMessage,
+      onError,
+    ]
   );
 
   const logAllDue = useCallback(async (): Promise<boolean> => {
@@ -125,63 +121,48 @@ export function useRecurringAutomation({
     setLogging(true);
     const successfullyLoggedIds: string[] = [];
     let actuallyCreatedCount = 0;
-    let latestTransactions: Transaction[] = [];
 
     try {
       for (const rule of due) {
-        const tabName = TAB_BY_TYPE[rule.type];
         const logDate = getRecurringRuleLogDate(rule);
 
-        // Check if an identical transaction is already present
         if (matchesExistingTransaction(rule, logDate, transactions)) {
           successfullyLoggedIds.push(rule.id);
           continue;
         }
 
-        const rowData: SheetRowData =
-          rule.type === 'investment'
-            ? {
-                Date: logDate,
-                Category: rule.category,
-                Amount: rule.amount,
-                'Investment Type': rule.investmentType || rule.category,
-                Comment: rule.comment || rule.name,
-              }
-            : {
-                Date: logDate,
-                Category: rule.category,
-                Amount: rule.amount,
-                Comment: rule.comment || rule.name,
-              };
-
-        const res = await createTransaction(tabName, rowData);
+        await createTransaction({
+          type: rule.type,
+          date: logDate,
+          category: rule.category,
+          amount: rule.amount,
+          investmentType:
+            rule.type === 'investment'
+              ? rule.investmentType || rule.category
+              : undefined,
+          comment: rule.comment || rule.name,
+        });
         successfullyLoggedIds.push(rule.id);
         actuallyCreatedCount++;
-
-        if (res.transactions?.length) {
-          latestTransactions = res.transactions;
-        }
       }
 
       if (successfullyLoggedIds.length > 0) {
         await markRulesLogged(successfullyLoggedIds, dueSummary.monthKey);
       }
 
-      if (latestTransactions.length && onTransactionsCreated) {
-        onTransactionsCreated(latestTransactions);
-      } else if (onRefreshTransactions) {
+      if (onRefreshTransactions) {
         await onRefreshTransactions();
       }
 
       const skipped = successfullyLoggedIds.length - actuallyCreatedCount;
-      const msg = skipped > 0
-        ? `Logged ${actuallyCreatedCount} recurring item${actuallyCreatedCount === 1 ? '' : 's'} (${skipped} already existed).`
-        : `Logged ${actuallyCreatedCount} recurring item${actuallyCreatedCount === 1 ? '' : 's'}.`;
+      const msg =
+        skipped > 0
+          ? `Logged ${actuallyCreatedCount} recurring item${actuallyCreatedCount === 1 ? '' : 's'} (${skipped} already existed).`
+          : `Logged ${actuallyCreatedCount} recurring item${actuallyCreatedCount === 1 ? '' : 's'}.`;
       onStatusMessage?.(msg);
       return true;
     } catch (err) {
       console.error('Failed to batch log recurring transactions:', err);
-      // Even if subsequent items failed, persist the ones that succeeded
       if (successfullyLoggedIds.length > 0) {
         try {
           await markRulesLogged(successfullyLoggedIds, dueSummary.monthKey);
@@ -190,13 +171,23 @@ export function useRecurringAutomation({
         }
       }
       onError?.(
-        err instanceof Error ? err.message : 'Failed to log some recurring items.'
+        err instanceof Error
+          ? err.message
+          : 'Failed to log some recurring items.'
       );
       return false;
     } finally {
       setLogging(false);
     }
-  }, [dueSummary.dueItems, dueSummary.monthKey, transactions, markRulesLogged, onTransactionsCreated, onRefreshTransactions, onStatusMessage, onError]);
+  }, [
+    dueSummary.dueItems,
+    dueSummary.monthKey,
+    transactions,
+    markRulesLogged,
+    onRefreshTransactions,
+    onStatusMessage,
+    onError,
+  ]);
 
   return {
     dueSummary,

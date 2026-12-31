@@ -244,6 +244,13 @@ export interface ParsedTransactionImport {
 
 export interface ParsedImportBundle {
   transactions: ParsedTransactionImport[];
+  countsByType: {
+    income: number;
+    expense: number;
+    investment: number;
+  };
+  rowsWithoutId: number;
+  detectedTabs: string[];
   hasRecipe: boolean;
   openingBalance?: number;
   investments?: RecipeInvestment[];
@@ -251,6 +258,51 @@ export interface ParsedImportBundle {
   rules?: RecurringRule[];
   skippedRows: number;
   warnings: string[];
+}
+
+export function createEmptyImportBundle(): ParsedImportBundle {
+  return {
+    transactions: [],
+    countsByType: { income: 0, expense: 0, investment: 0 },
+    rowsWithoutId: 0,
+    detectedTabs: [],
+    hasRecipe: false,
+    hasRules: false,
+    skippedRows: 0,
+    warnings: [],
+  };
+}
+
+export function mergeSheetIntoBundle(
+  bundle: ParsedImportBundle,
+  name: string,
+  headers: string[],
+  rows: Record<string, string>[]
+): boolean {
+  const kind = detectCsvKind(name, headers);
+  if (!kind) return false;
+
+  if (!bundle.detectedTabs.includes(name)) {
+    bundle.detectedTabs.push(name);
+  }
+
+  if (kind === 'recipe') {
+    const parsed = parseRecipeFromRows(rows);
+    bundle.hasRecipe = true;
+    bundle.openingBalance = parsed.openingBalance;
+    bundle.investments = parsed.investments;
+  } else if (kind === 'rules') {
+    const rules = parseRulesFromRows(rows);
+    bundle.hasRules = true;
+    bundle.rules = rules;
+  } else {
+    const { items, skipped } = parseTransactionCsvRows(rows, kind);
+    bundle.transactions.push(...items);
+    bundle.countsByType[kind] += items.length;
+    bundle.rowsWithoutId += items.filter((item) => !item.legacyRowId).length;
+    bundle.skippedRows += skipped;
+  }
+  return true;
 }
 
 function getField(row: Record<string, string>, candidates: string[]): string {
@@ -316,13 +368,7 @@ export function parseTransactionCsvRows(
 export function parseImportFiles(
   files: Array<{ name: string; content: string }>
 ): ParsedImportBundle {
-  const bundle: ParsedImportBundle = {
-    transactions: [],
-    hasRecipe: false,
-    hasRules: false,
-    skippedRows: 0,
-    warnings: [],
-  };
+  const bundle = createEmptyImportBundle();
 
   for (const file of files) {
     const trimmed = file.content.trim();
@@ -358,6 +404,11 @@ export function parseImportFiles(
                   ? legacyRowId.slice('mfn_pl_'.length)
                   : undefined,
             });
+            bundle.countsByType[type]++;
+            if (!legacyRowId) bundle.rowsWithoutId++;
+          }
+          if (!bundle.detectedTabs.includes('JSON Backup')) {
+            bundle.detectedTabs.push('JSON Backup');
           }
         }
         if (parsed.recipe) {
@@ -379,29 +430,58 @@ export function parseImportFiles(
 
     // CSV file (Google Sheets tab export)
     const { headers, rows } = parseCsv(trimmed);
-    const kind = detectCsvKind(file.name, headers);
-    if (!kind) {
+    const matched = mergeSheetIntoBundle(bundle, file.name, headers, rows);
+    if (!matched) {
       bundle.warnings.push(
         `Could not detect sheet type for "${file.name}". Name it Income.csv, Expense.csv, Investment.csv, Recipe.csv, or Rules.csv.`
       );
-      continue;
-    }
-
-    if (kind === 'recipe') {
-      const parsed = parseRecipeFromRows(rows);
-      bundle.hasRecipe = true;
-      bundle.openingBalance = parsed.openingBalance;
-      bundle.investments = parsed.investments;
-    } else if (kind === 'rules') {
-      const rules = parseRulesFromRows(rows);
-      bundle.hasRules = true;
-      bundle.rules = rules;
-    } else {
-      const { items, skipped } = parseTransactionCsvRows(rows, kind);
-      bundle.transactions.push(...items);
-      bundle.skippedRows += skipped;
     }
   }
 
   return bundle;
+}
+
+export async function parseXlsxFile(file: {
+  name: string;
+  buffer: ArrayBuffer;
+}): Promise<ParsedImportBundle> {
+  const { readXlsxWorkbook } = await import('./xlsxReader');
+  const sheets = await readXlsxWorkbook(file.buffer);
+  const bundle = createEmptyImportBundle();
+
+  for (const sheet of sheets) {
+    if (sheet.headers.length === 0) continue;
+    const matched = mergeSheetIntoBundle(bundle, sheet.name, sheet.headers, sheet.rows);
+    if (!matched) {
+      bundle.warnings.push(`Ignored unrecognized tab "${sheet.name}".`);
+    }
+  }
+
+  return bundle;
+}
+
+export function mergeImportBundles(bundles: ParsedImportBundle[]): ParsedImportBundle {
+  const merged = createEmptyImportBundle();
+  for (const b of bundles) {
+    merged.transactions.push(...b.transactions);
+    merged.countsByType.income += b.countsByType.income;
+    merged.countsByType.expense += b.countsByType.expense;
+    merged.countsByType.investment += b.countsByType.investment;
+    merged.rowsWithoutId += b.rowsWithoutId;
+    merged.skippedRows += b.skippedRows;
+    merged.warnings.push(...b.warnings);
+    for (const tab of b.detectedTabs) {
+      if (!merged.detectedTabs.includes(tab)) merged.detectedTabs.push(tab);
+    }
+    if (b.hasRecipe) {
+      merged.hasRecipe = true;
+      merged.openingBalance = b.openingBalance;
+      merged.investments = b.investments;
+    }
+    if (b.hasRules) {
+      merged.hasRules = true;
+      merged.rules = b.rules;
+    }
+  }
+  return merged;
 }

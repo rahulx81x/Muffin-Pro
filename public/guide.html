@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#FAF5EF">
-  <meta name="description" content="Muffin user guide — Google Sheets personal finance PWA: tabs, Recipe, calculator, PF, install, and privacy.">
+  <meta name="description" content="Muffin user guide — personal finance PWA backed by Supabase Postgres with RLS: tabs, Planner, Recipe, .xlsx/CSV import & backup, calculator, PF, install, and privacy.">
   <title>User Guide - Muffin PWA</title>
   <link rel="icon" type="image/svg+xml" href="/icons/muffin-icon.svg">
   <link rel="apple-touch-icon" href="/icons/muffin-icon.svg">
@@ -268,8 +268,8 @@
     <div class="hero-banner">
       <h2>Muffin User Guide</h2>
       <p>
-        Turn your Google Sheet into a cozy personal finance dashboard.
-        Installable as a PWA — live balances and KPIs always load from your sheet over the network.
+        A cozy personal finance dashboard backed by Supabase Postgres with Row Level Security.
+        Installable as a PWA — live balances sync securely across devices, with .xlsx/CSV import and JSON backups.
       </p>
     </div>
 
@@ -277,7 +277,7 @@
       <button type="button" class="tab-btn active" role="tab" data-tab="quickstart" aria-selected="true" onclick="showTab(event, 'quickstart')">Quick Start</button>
       <button type="button" class="tab-btn" role="tab" data-tab="features" aria-selected="false" onclick="showTab(event, 'features')">Tabs &amp; Features</button>
       <button type="button" class="tab-btn" role="tab" data-tab="transactions" aria-selected="false" onclick="showTab(event, 'transactions')">Transactions</button>
-      <button type="button" class="tab-btn" role="tab" data-tab="sheets" aria-selected="false" onclick="showTab(event, 'sheets')">Sheet Setup</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="sheets" aria-selected="false" onclick="showTab(event, 'sheets')">Import &amp; Backup</button>
       <button type="button" class="tab-btn" role="tab" data-tab="settings" aria-selected="false" onclick="showTab(event, 'settings')">Settings</button>
       <button type="button" class="tab-btn" role="tab" data-tab="calculator" aria-selected="false" onclick="showTab(event, 'calculator')">Calculator</button>
       <button type="button" class="tab-btn" role="tab" data-tab="install" aria-selected="false" onclick="showTab(event, 'install')">Install</button>
@@ -287,27 +287,26 @@
     <!-- Quick Start -->
     <div id="quickstart" class="tab-content active" role="tabpanel">
       <h3 class="section-title">Getting started in 3 steps</h3>
-      <p class="lede">New accounts get a short first-run tour after linking a sheet. You can replay it anytime from the in-app User Guide.</p>
+      <p class="lede">New accounts get a short first-run tour after signing in. You can replay it anytime from Profile &rarr; Settings &rarr; Replay Onboarding Tour.</p>
 
       <div class="accordion open">
         <button type="button" class="accordion-header" aria-expanded="true" onclick="toggleAccordion(this)">
-          <span>1. Sign in &amp; link your Google Sheet</span>
+          <span>1. Sign in with Google</span>
           <span class="chev" aria-hidden="true">▼</span>
         </button>
         <div class="accordion-content">
-          Sign in with Google, then paste an existing Sheet URL/ID or tap <strong>Create a sheet for me</strong>,
-          choose a workbook name, and create a pre-formatted 3-tab workbook. Tap the sheet title in the app header later to change or unlink.
+          Sign in with Google via Supabase Auth (basic email, name, and avatar only — no Drive access required). Your data is stored privately in Supabase Postgres protected by Row Level Security.
         </div>
       </div>
 
       <div class="accordion">
         <button type="button" class="accordion-header" aria-expanded="false" onclick="toggleAccordion(this)">
-          <span>2. Log transactions in the app or in Sheets</span>
+          <span>2. Add or import transactions</span>
           <span class="chev" aria-hidden="true">▼</span>
         </button>
         <div class="accordion-content">
           Tap <strong>+</strong> in the bottom navigation to add Income, Expense, or Investment.
-          Edit or delete from the Ledger. You can also edit the Google Sheet directly — Muffin reloads when you open or refresh the app.
+          Already have a Google Sheet? Export it as <strong>.xlsx</strong> (or CSV tabs) and import it via <strong>Ledger &rarr; Upload</strong> or <strong>Profile &rarr; Settings &rarr; Import / Backup</strong>.
         </div>
       </div>
 
@@ -326,24 +325,24 @@
     <!-- Tabs & Features -->
     <div id="features" class="tab-content" role="tabpanel">
       <h3 class="section-title">Tabs &amp; features</h3>
-      <p class="lede">Four main tabs sit in the floating bottom navigation, plus a center <strong>+</strong> button to add transactions.</p>
+      <p class="lede">Four main tabs sit in the floating bottom navigation, plus a center <strong>+</strong> button to add transactions. Open your <strong>profile avatar</strong> in the header for Settings.</p>
 
       <div class="grid-2">
         <div class="feature-card">
-          <h4>Home</h4>
+          <h4>Home (1st tab)</h4>
           <p>Personalized greeting, live KPIs (Liquid cash, Net worth, Month overview, Avg monthly savings with % rate badge), and Investment Breakup (top 3 chips — tap for full pie). Tap any card for interactive charts or lists. Scroll down for Provident Fund, lifetime totals, and growth metrics.</p>
         </div>
         <div class="feature-card">
-          <h4>Insights</h4>
-          <p>Unified analytics hub with 3 sub-views: <strong>Trends</strong> (month-by-month bar charts with drill-down to Ledger), <strong>Categories</strong> (SVG donut ring + ranked expense list), and <strong>Planner</strong> (what-if scenario builder with <strong>Current Month</strong> and <strong>Blank</strong> simulation modes).</p>
+          <h4>Insights (2nd tab)</h4>
+          <p>Analytics hub with 2 sub-views: <strong>Trends</strong> (month-by-month bar charts with drill-down to Ledger) and <strong>Categories</strong> (SVG donut ring + ranked expense list).</p>
         </div>
         <div class="feature-card">
-          <h4>Ledger</h4>
-          <p>Searchable timeline with date-grouped headers ("Today", "Yesterday"), category icons, and a tap-to-expand row detail view. Tap a row for full details or to edit/delete. Add transactions via the <strong>+</strong> button in the bottom nav.</p>
+          <h4>Planner (3rd tab)</h4>
+          <p>What-if scenario builder with <strong>Current Month</strong> (layers hypothetical entries over your saved month) and <strong>Blank</strong> (100% in-memory sandbox) modes. Nothing writes back to your database.</p>
         </div>
         <div class="feature-card">
-          <h4>Settings</h4>
-          <p>Full customization hub: Account details with linked sheet indicator, live 8-Theme picker (4 light + 4 dark), 7 Typography styles, Mask Amounts toggle, Starting Balances (Recipe), Guides, and PWA Install.</p>
+          <h4>Ledger (4th tab)</h4>
+          <p>Searchable timeline with date-grouped headers, category icons, swipe edit/delete actions, smart filters, and a direct <strong>Import (.xlsx / .csv / .json)</strong> button.</p>
         </div>
       </div>
 
@@ -355,7 +354,7 @@
     <!-- Transactions -->
     <div id="transactions" class="tab-content" role="tabpanel">
       <h3 class="section-title">Adding &amp; managing transactions</h3>
-      <p class="lede">Add entries in-app using the <strong>+</strong> button or directly in Google Sheets &mdash; both stay in sync automatically.</p>
+      <p class="lede">Add entries in-app using the <strong>+</strong> button or import from an existing <code>.xlsx</code> workbook, <code>.csv</code> tabs, or JSON backup.</p>
 
       <div class="accordion open">
         <button type="button" class="accordion-header" aria-expanded="true" onclick="toggleAccordion(this)">
@@ -398,10 +397,10 @@
       </div>
     </div>
 
-    <!-- Sheet Setup -->
+    <!-- Import & Backup -->
     <div id="sheets" class="tab-content" role="tabpanel">
-      <h3 class="section-title">Google Sheet structure</h3>
-      <p class="lede">One workbook with <strong>five tab names</strong> (<code>Income</code>, <code>Expense</code>, <code>Investment</code>, <code>Recipe</code>, <code>Rules</code>). Sample CSVs live in the repo under <code>templates/</code>.</p>
+      <h3 class="section-title">Import &amp; Backup (Excel / CSV / JSON)</h3>
+      <p class="lede">Upload a single downloaded Google Sheet workbook (<strong>File &rarr; Download &rarr; Microsoft Excel (.xlsx)</strong>), individual CSV tabs (<code>Income</code>, <code>Expense</code>, <code>Investment</code>, <code>Recipe</code>, <code>Rules</code>), or a Muffin JSON backup. Sample CSVs live under <code>templates/</code>.</p>
 
       <div class="grid-2">
         <div class="feature-card">
@@ -430,21 +429,21 @@
       </div>
 
       <div class="callout">
-        <strong>Column rules:</strong> Prefer dates as <code>YYYY-MM-DD</code> (<code>DD/MM/YYYY</code> also works).
-        Amounts should be digits only (e.g. <code>15000</code>). Keep the header row — the app skips it.
-        App-created sheets include a stable <code>Id</code> column for safer edit/delete.
+        <strong>Column rules:</strong> Prefer dates as <code>YYYY-MM-DD</code> (Excel serial dates and <code>DD/MM/YYYY</code> are automatically normalized).
+        Amounts can include currency symbols/commas. Keep the header row — the importer skips it.
+        Rows with a stable <code>Id</code> column update idempotently when re-imported, and <code>mfn_pl_*</code> Profit/Loss links are restored automatically.
       </div>
     </div>
 
     <!-- Settings -->
     <div id="settings" class="tab-content" role="tabpanel">
-      <h3 class="section-title">Settings tab &amp; Profile menu</h3>
-      <p class="lede">All application configuration, themes, typography, and accounts live in the dedicated <strong>Settings</strong> tab.</p>
+      <h3 class="section-title">Settings &amp; Profile menu</h3>
+      <p class="lede">Tap your <strong>profile avatar</strong> in the header to open <strong>Settings</strong>, toggle Amount Masking, or log out.</p>
 
       <div class="grid-2">
         <div class="feature-card">
-          <h4>Eight Muffin Themes</h4>
-          <p>4 Light themes (<strong>Classic</strong>, <strong>Blueberry</strong>, <strong>Pistachio Matcha</strong>, <strong>Lavender Berry</strong>) and 4 Dark themes (<strong>Double Chocolate</strong>, <strong>Red Velvet</strong>, <strong>Midnight Blueberry</strong>, <strong>Midnight Emerald</strong>) with live palette previews.</p>
+          <h4>Twelve Muffin Themes</h4>
+          <p>6 Light themes and 6 Dark themes (including Classic, Blueberry, Pistachio, Lavender, Velvet, Pure Light, Chocolate, Midnight, Emerald, Obsidian) with live palette previews.</p>
         </div>
         <div class="feature-card">
           <h4>Typography Style</h4>
@@ -452,31 +451,31 @@
         </div>
         <div class="feature-card">
           <h4>Mask Amounts Toggle</h4>
-          <p>Mask all rupee figures behind dots (••••••) when sharing your screen in public. Quickly toggle from Settings.</p>
+          <p>Mask all rupee figures behind dots (••••••) when sharing your screen in public. Quickly toggle from the Profile menu or Settings.</p>
         </div>
         <div class="feature-card">
           <h4>Recurring Rules &amp; SIPs Automation</h4>
-          <p>Automate monthly salary, apartment rent, utility bills, and mutual fund SIPs. Stored in your Google Sheet's <code>Rules</code> tab with smart 1-tap batch logging.</p>
+          <p>Automate monthly salary, apartment rent, utility bills, and mutual fund SIPs. Synced to your Supabase <code>recurring_rules</code> table with smart 1-tap batch logging.</p>
         </div>
         <div class="feature-card">
           <h4>Starting Balances (Recipe)</h4>
-          <p>Set your opening liquid cash balance and initial investments. Synced to your Google Sheet's <code>Recipe</code> tab so your starting baselines follow you on all devices.</p>
+          <p>Set your opening liquid cash balance and initial investments. Saved atomically in Supabase so your starting baselines follow you across devices.</p>
         </div>
         <div class="feature-card">
           <h4>Profile Avatar Menu (Header)</h4>
-          <p>Tap your profile picture/initials in the top header for a quick popover with your Google photo, display name, email, and <strong>Log out</strong>.</p>
+          <p>Tap your profile picture/initials in the top header for quick access to <strong>Settings</strong>, Amount Masking, and <strong>Log out</strong>.</p>
         </div>
         <div class="feature-card">
-          <h4>Download App (PWA)</h4>
-          <p>Install Muffin as a standalone Progressive Web App with custom status bar color, high performance, and offline-ready shell.</p>
+          <h4>Import / Backup</h4>
+          <p>Upload an existing <code>.xlsx</code> workbook, <code>.csv</code> tabs, or JSON snapshot, and export full JSON or Sheets-compatible CSV backups anytime.</p>
         </div>
       </div>
 
       <div class="callout">
-        <strong>Recurring Automation:</strong> Manage rules anytime from Settings &rarr; Data &amp; Privacy &rarr; Recurring Transactions &amp; SIPs. Features smart month-end clamping (e.g. 31st resolves to Feb 28/29) and optional end date limits.
+        <strong>Recurring Automation:</strong> Manage rules anytime from Profile &rarr; Settings &rarr; Recurring Transactions &amp; SIPs. Features smart month-end clamping (e.g. 31st resolves to Feb 28/29) and optional end date limits.
       </div>
       <div class="callout" style="margin-top:10px;">
-        <strong>Planner simulation modes:</strong> In Insights &rarr; Planner, switch between <strong>Current Month</strong> (layers staged what-if entries on top of your real Google Sheet data for this month) and <strong>Blank</strong> (100% in-memory canvas &mdash; no sheet data mixed in). KPIs update live. Nothing writes back to your sheet.
+        <strong>Planner simulation modes:</strong> In the <strong>Planner</strong> tab (3rd tab), switch between <strong>Current Month</strong> (layers staged what-if entries on top of your real saved data for this month) and <strong>Blank</strong> (100% in-memory canvas &mdash; no saved data mixed in). KPIs update live. Nothing writes back to your database.
       </div>
     </div>
 
@@ -515,7 +514,7 @@
           <span class="chev" aria-hidden="true">▼</span>
         </button>
         <div class="accordion-content">
-          No. Transactions stay in your personal Google Sheet. Muffin does not sell data, run ads against it, or train AI models on it.
+          No. Your data lives in Supabase Postgres isolated per account with Row Level Security (RLS). Muffin does not sell data, run ads against it, or train AI models on it.
           See the <a href="/privacy.html">Privacy Policy</a> and <a href="/terms.html">Terms</a>.
         </div>
       </div>
@@ -538,19 +537,18 @@
           <span class="chev" aria-hidden="true">▼</span>
         </button>
         <div class="accordion-content">
-          You can install the app shell as a PWA. Live KPIs and ledger data always need a network hop to your Netlify backend and Google Sheets.
+          You can install the app shell as a PWA. Live KPIs and ledger data need a network connection to Supabase.
           Planner what-if rows stay on the device only.
         </div>
       </div>
 
       <div class="accordion">
         <button type="button" class="accordion-header" aria-expanded="false" onclick="toggleAccordion(this)">
-          <span>How do I change my linked spreadsheet?</span>
+          <span>How do I export or migrate my data?</span>
           <span class="chev" aria-hidden="true">▼</span>
         </button>
         <div class="accordion-content">
-          Tap the spreadsheet title shown below the Muffin logo in the app header. This opens an <strong>Unlink spreadsheet?</strong> confirmation.
-          After unlinking, you'll return to the Sheet Onboarding screen where you can paste a new URL/ID or create a new workbook.
+          Open <strong>Profile &rarr; Settings &rarr; Import / Backup</strong> (or tap the upload button in <strong>Ledger</strong>). You can import a Google Sheet <code>.xlsx</code> workbook, individual <code>.csv</code> tabs, or a JSON snapshot, and export full JSON or CSV backups anytime.
         </div>
       </div>
 
@@ -561,7 +559,7 @@
         </button>
         <div class="accordion-content">
           Go to the <strong>Ledger</strong> tab and tap any transaction row to open it. Use the action menu to <strong>Edit</strong> (pre-filled form) or <strong>Delete</strong> (confirmation required).
-          Changes are written directly back to your Google Sheet.
+          Changes are saved atomically in your Supabase Postgres database.
         </div>
       </div>
 
@@ -571,7 +569,7 @@
           <span class="chev" aria-hidden="true">▼</span>
         </button>
         <div class="accordion-content">
-          Open the ⚙️ settings menu → <strong>Guides</strong> → <strong>User Guide</strong>. In the in-app User Guide modal, tap <strong>Replay First-Run Tour</strong> at the bottom of the Overview tab.
+          Open your <strong>Profile menu &rarr; Settings &rarr; Replay Onboarding Tour</strong> (or open <strong>User &amp; Formula Guide</strong> and tap <strong>Replay First-Run Tour</strong>).
         </div>
       </div>
 

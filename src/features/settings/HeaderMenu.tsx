@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, EyeOff, LogOut, X } from 'lucide-react';
+import { Eye, EyeOff, LogOut, Settings, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMask } from '../../hooks/useMask';
@@ -10,6 +10,7 @@ interface HeaderMenuProps {
   userName?: string;
   userEmail?: string;
   userPicture?: string;
+  onOpenSettings: () => void;
   onLogout: () => void;
 }
 
@@ -17,6 +18,7 @@ export function HeaderMenu({
   userName,
   userEmail,
   userPicture,
+  onOpenSettings,
   onLogout,
 }: HeaderMenuProps) {
   const [open, setOpen] = useState(false);
@@ -162,6 +164,24 @@ export function HeaderMenu({
 
                   {/* Actions */}
                   <div className="mt-3 space-y-2">
+                    {/* Settings */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        onOpenSettings();
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl border border-border/60 bg-surface/70 px-3 py-2.5 text-left text-xs font-semibold text-text transition-colors hover:bg-surface-muted/60 active:scale-[0.98]"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Settings className="h-4 w-4 text-primary" />
+                        <span>Settings</span>
+                      </div>
+                      <span className="text-[10px] font-bold uppercase text-text-muted">
+                        Open &rarr;
+                      </span>
+                    </button>
+
                     {/* Quick Mask Amounts Toggle */}
                     <button
                       type="button"

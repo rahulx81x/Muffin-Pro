@@ -15,16 +15,21 @@ import {
   type RecipeInvestment,
   type RecurringRule,
 } from '../config';
-import { saveRecipe } from '../api/client';
+import {
+  deleteRecurringRule,
+  markRecurringRulesLogged,
+  saveRecipe,
+  toggleRecurringRuleActive,
+  upsertRecurringRule,
+} from '../api/client';
 
 interface RecipeConfigContextValue {
   config: RecipeConfig;
   openingBalance: number;
   investments: RecipeInvestment[];
   recurringRules: RecurringRule[];
-  /** Update local cache only (e.g. after loading from API / Google Sheet). */
   setConfig: (next: RecipeConfig) => void;
-  /** Persist to Google Sheet Recipe tab via API, then update local cache. */
+  /** Atomically persist opening balance & initial investments to Supabase. */
   persistConfig: (next: RecipeConfig) => Promise<RecipeConfig>;
   updateOpeningBalance: (amount: number) => Promise<void>;
   updateInvestments: (investments: RecipeInvestment[]) => Promise<void>;
@@ -57,88 +62,78 @@ export function RecipeConfigProvider({ children }: { children: ReactNode }) {
 
   const persistConfig = useCallback(async (next: RecipeConfig) => {
     saveRecipeConfig(next);
-    try {
-      const saved = await saveRecipe(next);
-      return hydrateRecipeConfig(saved);
-    } catch {
-      console.warn('[muffin] Recipe API save failed — local-only until next sync');
-      return next;
-    }
+    const saved = await saveRecipe(next);
+    return hydrateRecipeConfig(saved);
   }, []);
 
-  const updateOpeningBalance = useCallback(async (amount: number) => {
-    const current = getRecipeConfig();
-    await persistConfig({ ...current, openingBalance: amount });
-  }, [persistConfig]);
+  const updateOpeningBalance = useCallback(
+    async (amount: number) => {
+      const current = getRecipeConfig();
+      await persistConfig({ ...current, openingBalance: amount });
+    },
+    [persistConfig]
+  );
 
-  const updateInvestments = useCallback(async (investments: RecipeInvestment[]) => {
-    const current = getRecipeConfig();
-    await persistConfig({ ...current, investments });
-  }, [persistConfig]);
+  const updateInvestments = useCallback(
+    async (investments: RecipeInvestment[]) => {
+      const current = getRecipeConfig();
+      await persistConfig({ ...current, investments });
+    },
+    [persistConfig]
+  );
 
   const updateRecurringRules = useCallback((rules: RecurringRule[]) => {
     const current = getRecipeConfig();
     saveRecipeConfig({ ...current, recurringRules: rules });
   }, []);
 
-  const addRecurringRule = useCallback(
-    async (rule: RecurringRule) => {
-      const current = getRecipeConfig();
-      const existing = current.recurringRules || [];
-      const updatedRules = [...existing, rule];
-      const nextConfig = { ...current, recurringRules: updatedRules };
-      return persistConfig(nextConfig);
-    },
-    [persistConfig]
-  );
+  const addRecurringRule = useCallback(async (rule: RecurringRule) => {
+    const savedRule = await upsertRecurringRule(rule);
+    const current = getRecipeConfig();
+    const updatedRules = [...(current.recurringRules || []), savedRule];
+    return hydrateRecipeConfig({ ...current, recurringRules: updatedRules });
+  }, []);
 
-  const editRecurringRule = useCallback(
-    async (rule: RecurringRule) => {
-      const current = getRecipeConfig();
-      const existing = current.recurringRules || [];
-      const updatedRules = existing.map((r) => (r.id === rule.id ? rule : r));
-      const nextConfig = { ...current, recurringRules: updatedRules };
-      return persistConfig(nextConfig);
-    },
-    [persistConfig]
-  );
+  const editRecurringRule = useCallback(async (rule: RecurringRule) => {
+    const savedRule = await upsertRecurringRule(rule);
+    const current = getRecipeConfig();
+    const updatedRules = (current.recurringRules || []).map((r) =>
+      r.id === rule.id ? savedRule : r
+    );
+    return hydrateRecipeConfig({ ...current, recurringRules: updatedRules });
+  }, []);
 
-  const removeRecurringRule = useCallback(
-    async (id: string) => {
-      const current = getRecipeConfig();
-      const existing = current.recurringRules || [];
-      const updatedRules = existing.filter((r) => r.id !== id);
-      const nextConfig = { ...current, recurringRules: updatedRules };
-      return persistConfig(nextConfig);
-    },
-    [persistConfig]
-  );
+  const removeRecurringRule = useCallback(async (id: string) => {
+    await deleteRecurringRule(id);
+    const current = getRecipeConfig();
+    const updatedRules = (current.recurringRules || []).filter(
+      (r) => r.id !== id
+    );
+    return hydrateRecipeConfig({ ...current, recurringRules: updatedRules });
+  }, []);
 
-  const toggleRecurringRule = useCallback(
-    async (id: string) => {
-      const current = getRecipeConfig();
-      const existing = current.recurringRules || [];
-      const updatedRules = existing.map((r) =>
-        r.id === id ? { ...r, active: !r.active } : r
-      );
-      const nextConfig = { ...current, recurringRules: updatedRules };
-      return persistConfig(nextConfig);
-    },
-    [persistConfig]
-  );
+  const toggleRecurringRule = useCallback(async (id: string) => {
+    const current = getRecipeConfig();
+    const existing = (current.recurringRules || []).find((r) => r.id === id);
+    if (!existing) return current;
+    const savedRule = await toggleRecurringRuleActive(id, !existing.active);
+    const updatedRules = (current.recurringRules || []).map((r) =>
+      r.id === id ? savedRule : r
+    );
+    return hydrateRecipeConfig({ ...current, recurringRules: updatedRules });
+  }, []);
 
   const markRulesLogged = useCallback(
     async (ids: string[], monthKey: string) => {
+      await markRecurringRulesLogged(ids, monthKey);
       const current = getRecipeConfig();
       const idSet = new Set(ids);
-      const existing = current.recurringRules || [];
-      const updatedRules = existing.map((r) =>
+      const updatedRules = (current.recurringRules || []).map((r) =>
         idSet.has(r.id) ? { ...r, lastLoggedMonth: monthKey } : r
       );
-      const nextConfig = { ...current, recurringRules: updatedRules };
-      return persistConfig(nextConfig);
+      return hydrateRecipeConfig({ ...current, recurringRules: updatedRules });
     },
-    [persistConfig]
+    []
   );
 
   const value = useMemo<RecipeConfigContextValue>(
@@ -187,4 +182,3 @@ export function useRecipeConfig(): RecipeConfigContextValue {
   }
   return ctx;
 }
-

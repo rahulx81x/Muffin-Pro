@@ -5,6 +5,7 @@ export type AppModal =
   | { kind: 'about' }
   | { kind: 'recipe' }
   | { kind: 'recurring' }
+  | { kind: 'backup' }
   | { kind: 'tour' }
   | { kind: 'privacy' }
   | { kind: 'terms' }
@@ -14,9 +15,11 @@ export type AppModal =
   | { kind: 'confirm'; pending: ConfirmPending }
   | null;
 
-export type ConfirmPending =
-  | { kind: 'delete'; tx: Transaction; label: string }
-  | { kind: 'unlink' };
+export type ConfirmPending = {
+  kind: 'delete';
+  tx: Transaction;
+  label: string;
+};
 
 export function useAppModals() {
   const [modal, setModal] = useState<AppModal>(null);

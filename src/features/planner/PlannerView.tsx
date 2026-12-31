@@ -143,7 +143,7 @@ export function PlannerView({
           <h2 className="font-display text-lg font-bold text-text">Planner</h2>
           <p className="text-xs text-text-secondary mt-0.5">
             {plannerMode === 'current-month'
-              ? `Starts with ${monthLabel(thisMonth)} Google Sheet transactions + staged what-if entries.`
+              ? `Starts with ${monthLabel(thisMonth)} saved transactions + staged what-if entries.`
               : 'Blank canvas — every transaction is 100% in-memory only.'}
           </p>
         </div>
@@ -283,7 +283,7 @@ export function PlannerView({
             description={
               plannerMode === 'blank'
                 ? 'In Blank mode, every transaction is in-memory. Add what-if credits, debits, or investments above to build a scenario from scratch.'
-                : 'Add what-if credits, debits, or investments above to simulate cash flow on top of your current month without altering your Google Sheet.'
+                : 'Add what-if credits, debits, or investments above to simulate cash flow without altering your saved data.'
             }
           />
         ) : (

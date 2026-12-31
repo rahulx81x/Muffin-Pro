@@ -27,15 +27,15 @@ const STEPS = [
   {
     id: 'welcome',
     eyebrow: 'Welcome',
-    title: 'Your sheet, baked into an app',
-    body: 'Muffin reads Income, Expense, and Investment tabs from your Google Sheet and turns them into a live dashboard on your phone — installable as a PWA. New workbooks get a stable Id column so edits stay accurate even if rows move.',
+    title: 'Your finances, baked into an app',
+    body: 'Muffin tracks your income, expenses, and investments in a private Supabase Postgres database isolated to your account with Row Level Security — installable as a PWA on web and Android.',
     Icon: Sparkles,
   },
   {
     id: 'features',
     eyebrow: 'Main features',
-    title: 'Home, Insights, Ledger & Settings',
-    body: 'Home shows net balance and KPIs. Insights breaks down trends, categories, and what-if planning. Ledger tracks every transaction with smart search & filters. Settings houses themes, typography, amount masking, and rules.',
+    title: 'Home, Insights, Planner & Ledger',
+    body: 'Home shows net balance and KPIs. Insights covers trends and category breakdowns. Planner lets you test what-if scenarios. Ledger tracks every entry with search, filters, and .xlsx/CSV import. Open your profile avatar for Settings.',
     Icon: LayoutDashboard,
   },
   {
@@ -49,7 +49,7 @@ const STEPS = [
     id: 'recipe',
     eyebrow: 'Starting Balances Setup',
     title: 'Set your starting balances',
-    body: 'Add your initial liquid cash balance and starting investments (FDs, mutual funds, etc.). These seed net balance before sheet transactions and sync across your account via your Google Sheet (Recipe tab).',
+    body: 'Add your initial liquid cash balance and starting investments (FDs, mutual funds, etc.). These seed net balance before tracked transactions and sync securely to your Supabase account.',
     Icon: BookOpen,
   },
 ] as const;

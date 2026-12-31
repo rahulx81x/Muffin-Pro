@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Copy, Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -18,8 +18,6 @@ import { FocusTrap } from '../../components/atoms/FocusTrap';
 interface RecipeModalProps {
   open: boolean;
   onClose: () => void;
-  spreadsheetId: string | null;
-  spreadsheetTitle: string | null;
   investmentTypeSuggestions?: string[];
 }
 
@@ -38,15 +36,12 @@ function parseAmountInput(value: string): number {
 export function RecipeModal({
   open,
   onClose,
-  spreadsheetId,
-  spreadsheetTitle,
   investmentTypeSuggestions = [],
 }: RecipeModalProps) {
   const titleId = useId();
   const { config, persistConfig } = useRecipeConfig();
   const [openingBalance, setOpeningBalance] = useState('0');
   const [investments, setInvestments] = useState<RecipeInvestment[]>([]);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -58,7 +53,6 @@ export function RecipeModal({
         ? config.investments.map((row) => ({ ...row }))
         : [createEmptyInvestment()]
     );
-    setCopied(false);
     setError(null);
 
     function onKeyDown(event: KeyboardEvent) {
@@ -69,17 +63,6 @@ export function RecipeModal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, config, saving, onClose]);
-
-  async function handleCopyId() {
-    if (!spreadsheetId) return;
-    try {
-      await navigator.clipboard.writeText(spreadsheetId);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setError('Could not copy sheet ID.');
-    }
-  }
 
   function updateInvestment(
     id: string,
@@ -211,32 +194,6 @@ export function RecipeModal({
             </div>
 
             <form onSubmit={handleSave} className="mt-4 space-y-4">
-              <div>
-                <span className={labelClass}>Spreadsheet</span>
-                <p className="truncate text-sm font-medium text-text">
-                  {spreadsheetTitle || 'Linked Google Sheet'}
-                </p>
-                <div className="mt-2 flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded-xl border border-border bg-canvas px-3 py-2 font-mono text-[11px] text-text-secondary">
-                    {spreadsheetId || 'Not linked'}
-                  </code>
-                  <SoftButton
-                    type="button"
-                    onClick={() => void handleCopyId()}
-                    disabled={!spreadsheetId}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-canvas text-text-secondary shadow-warm-sm disabled:opacity-50"
-                    aria-label={copied ? 'Copied' : 'Copy sheet ID'}
-                    title={copied ? 'Copied' : 'Copy sheet ID'}
-                  >
-                    {copied ? (
-                      <Check className="h-4 w-4 text-success" strokeWidth={2.5} />
-                    ) : (
-                      <Copy className="h-4 w-4" strokeWidth={2} />
-                    )}
-                  </SoftButton>
-                </div>
-              </div>
-
               <label className="block">
                 <span className={labelClass}>Initial opening balance</span>
                 <input

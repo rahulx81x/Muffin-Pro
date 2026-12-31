@@ -1,5 +1,6 @@
 import type { RecurringRule, SheetTabName, TransactionType } from './types';
 import { sanitizeRecurringRule } from './recipe';
+import { parseSheetDate, toIsoDate } from './dates';
 
 export const TAB_NAMES = ['Income', 'Expense', 'Investment'] as const satisfies readonly SheetTabName[];
 export const TYPE_BY_TAB: Record<SheetTabName, TransactionType> = {
@@ -266,9 +267,40 @@ export function parseRulesFromRows(
     const active = rawActive !== 'false';
     const rawAutoPrompt = String(extractRowValue(row, ['AutoPrompt', 'Auto Prompt']) ?? '').toLowerCase().trim();
     const autoPrompt = rawAutoPrompt !== 'false';
-    const lastLoggedMonth = String(extractRowValue(row, ['LastLoggedMonth', 'Last Logged Month']) ?? '').trim();
-    const endDate = String(extractRowValue(row, ['EndDate', 'End Date']) ?? '').trim();
-    const createdAt = String(extractRowValue(row, ['CreatedAt', 'Created At']) ?? '').trim();
+    const rawLastLogged = String(extractRowValue(row, ['LastLoggedMonth', 'Last Logged Month']) ?? '').trim();
+    let lastLoggedMonth = '';
+    if (rawLastLogged) {
+      if (/^\d{4}-\d{2}$/.test(rawLastLogged)) {
+        lastLoggedMonth = rawLastLogged;
+      } else {
+        const parsedLast = parseSheetDate(rawLastLogged);
+        if (!Number.isNaN(parsedLast.getTime())) {
+          lastLoggedMonth = toIsoDate(parsedLast).slice(0, 7);
+        }
+      }
+    }
+
+    const rawEndDate = String(extractRowValue(row, ['EndDate', 'End Date']) ?? '').trim();
+    let endDate = '';
+    if (rawEndDate) {
+      if (/^\d{4}-\d{2}(-\d{2})?$/.test(rawEndDate)) {
+        endDate = rawEndDate;
+      } else {
+        const parsedEnd = parseSheetDate(rawEndDate);
+        if (!Number.isNaN(parsedEnd.getTime())) {
+          endDate = toIsoDate(parsedEnd);
+        }
+      }
+    }
+
+    const rawCreatedAt = String(extractRowValue(row, ['CreatedAt', 'Created At']) ?? '').trim();
+    let createdAt = '';
+    if (rawCreatedAt) {
+      const parsedCreated = parseSheetDate(rawCreatedAt);
+      createdAt = !Number.isNaN(parsedCreated.getTime())
+        ? parsedCreated.toISOString()
+        : rawCreatedAt;
+    }
 
     if (!name && !category && !(amount > 0) && !id) continue;
 

@@ -15,6 +15,7 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
+  Upload,
   Utensils,
   X,
   Zap,
@@ -220,7 +221,7 @@ function SwipeableTransactionRow({
             e.stopPropagation();
             onEdit();
           }}
-          disabled={mutating || tx.tabName == null || tx.rowIndex == null}
+          disabled={mutating}
           className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/20 text-primary transition active:scale-95 disabled:opacity-40"
           aria-label="Edit transaction"
           title="Edit"
@@ -233,7 +234,7 @@ function SwipeableTransactionRow({
             e.stopPropagation();
             onDelete();
           }}
-          disabled={mutating || tx.tabName == null || tx.rowIndex == null}
+          disabled={mutating}
           className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 transition active:scale-95 disabled:opacity-40"
           aria-label="Delete transaction"
           title="Delete"
@@ -313,6 +314,7 @@ interface LedgerViewProps {
   initialMonthFilter?: string;
   onRefresh?: () => Promise<void>;
   onAddTransaction?: () => void;
+  onImport?: () => void;
   recurringBanner?: React.ReactNode;
 }
 
@@ -340,6 +342,7 @@ export function LedgerView({
   initialMonthFilter = '',
   onRefresh,
   onAddTransaction,
+  onImport,
   recurringBanner,
 }: LedgerViewProps) {
   const { masked, formatCurrency } = useMask();
@@ -579,6 +582,20 @@ export function LedgerView({
             )}
           </div>
 
+          {/* Import Sheet Button */}
+          {onImport && (
+            <SoftButton
+              type="button"
+              onClick={onImport}
+              className="inline-flex min-h-10 min-w-10 h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border bg-surface-strong text-text-secondary transition-theme hover:border-primary/40 hover:text-primary"
+              aria-label="Import transactions from sheet"
+              title="Import sheet (.xlsx / .csv / .json)"
+              glow={false}
+            >
+              <Upload className="h-4 w-4" strokeWidth={2.2} />
+            </SoftButton>
+          )}
+
           {/* Filters Toggle Button */}
           <SoftButton
             type="button"
@@ -772,15 +789,17 @@ export function LedgerView({
             }
             description={
               sortedTransactions.length === 0
-                ? 'Transactions logged from your Google Sheet or added using the + button will appear here in chronological order.'
+                ? 'Transactions added using the + button or imported from your existing sheet (.xlsx / .csv / .json) will appear here in chronological order.'
                 : 'Try adjusting your search terms or clearing your date/type filters to view more transactions.'
             }
             action={
-              sortedTransactions.length === 0 && onAddTransaction
-                ? { label: 'Add First Transaction', onClick: onAddTransaction }
-                : hasActiveFilters || query
-                  ? { label: 'Clear Filters', onClick: clearFilters }
-                  : undefined
+              sortedTransactions.length === 0 && onImport
+                ? { label: 'Import from Sheet', onClick: onImport }
+                : sortedTransactions.length === 0 && onAddTransaction
+                  ? { label: 'Add First Transaction', onClick: onAddTransaction }
+                  : hasActiveFilters || query
+                    ? { label: 'Clear Filters', onClick: clearFilters }
+                    : undefined
             }
           />
         ) : (
@@ -891,11 +910,7 @@ export function LedgerView({
                         setActiveMenuTx(null);
                         onEdit(tx);
                       }}
-                      disabled={
-                        mutating ||
-                        activeMenuTx.tabName == null ||
-                        activeMenuTx.rowIndex == null
-                      }
+                      disabled={mutating}
                       className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-bold text-text transition active:scale-98 hover:bg-surface-muted/60 disabled:opacity-40"
                     >
                       <Pencil className="h-4 w-4 text-text-secondary" strokeWidth={2.2} />
@@ -909,11 +924,7 @@ export function LedgerView({
                         setActiveMenuTx(null);
                         onDelete(tx);
                       }}
-                      disabled={
-                        mutating ||
-                        activeMenuTx.tabName == null ||
-                        activeMenuTx.rowIndex == null
-                      }
+                      disabled={mutating}
                       className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-bold text-rose-600 transition active:scale-98 hover:bg-rose-500/10 dark:text-rose-400 disabled:opacity-40"
                     >
                       <Trash2 className="h-4 w-4 text-rose-500" strokeWidth={2.2} />
@@ -1059,11 +1070,7 @@ export function LedgerView({
                           setViewingTx(null);
                           onEdit(tx);
                         }}
-                        disabled={
-                          mutating ||
-                          viewingTx.tabName == null ||
-                          viewingTx.rowIndex == null
-                        }
+                        disabled={mutating}
                         className="soft-glow flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-surface-strong px-4 py-2.5 text-xs font-semibold text-text shadow-warm-sm active:scale-95 disabled:opacity-40"
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -1076,11 +1083,7 @@ export function LedgerView({
                           setViewingTx(null);
                           onDelete(tx);
                         }}
-                        disabled={
-                          mutating ||
-                          viewingTx.tabName == null ||
-                          viewingTx.rowIndex == null
-                        }
+                        disabled={mutating}
                         className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 active:scale-95 disabled:opacity-40"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

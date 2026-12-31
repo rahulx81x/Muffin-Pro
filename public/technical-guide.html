@@ -615,6 +615,10 @@
 
     <!-- ========== OVERVIEW ========== -->
     <div id="overview" class="tab-content active" role="tabpanel">
+      <div class="callout" style="margin-bottom:18px;border-left:4px solid var(--primary);padding:12px 16px;background:rgba(var(--primary-rgb),0.08);border-radius:12px;">
+        <strong>Architecture Update (December 2026 — Supabase v2):</strong> Muffin has migrated from Google Sheets + Netlify Blobs + Netlify Functions to <strong>Supabase Postgres + Supabase Auth + Row Level Security (RLS)</strong>.
+        Data lives in 4 tables (<code>profiles</code>, <code>transactions</code>, <code>recipe_investments</code>, <code>recurring_rules</code>) with atomic <code>SECURITY INVOKER</code> RPCs (<code>save_transaction_atomic</code>, <code>replace_recipe_config</code>, <code>replace_recurring_rules</code>), and a zero-dependency browser <code>.xlsx</code>/CSV/JSON importer in <code>src/domain/xlsxReader.ts</code> &amp; <code>src/domain/csvBackup.ts</code>. Navigation is <strong>Home · Insights · + · Planner · Ledger</strong>, with <strong>Settings</strong> inside the header Profile menu. Sections below describing the legacy Netlify/Sheets flow are retained for historical reference; see <code>README.md</code> and <code>developer.md</code> for the current setup.
+      </div>
       <h3 class="section-title">System Context</h3>
       <p class="lede">
         Muffin is a personal-finance Progressive Web App that treats a user’s Google Sheet as the

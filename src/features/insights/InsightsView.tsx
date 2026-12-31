@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Layers,
   PieChart as PieChartIcon,
-  Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import { useRecipeConfig } from '../../hooks/useRecipeConfig';
@@ -18,27 +17,15 @@ import {
   monthKey,
   monthLabel,
 } from '../../domain/metrics';
-import { isCountedInvestment } from '../../domain/providentFund';
-import type { NewTransactionInput, Transaction } from '../../domain/types';
-import type { PlannerMode } from '../../hooks/usePlannerStore';
-import {
-  TransactionForm,
-  type TransactionFormData,
-} from '../../components/molecules/TransactionForm';
+import type { Transaction } from '../../domain/types';
 import { EmptyState } from '../../components/molecules/EmptyState';
 import { springSoft } from '../../lib/motion';
 
-type InsightsSubTab = 'trends' | 'categories' | 'planner';
+type InsightsSubTab = 'trends' | 'categories';
 
 interface InsightsViewProps {
   transactions: Transaction[];
-  currentMonthPlannerTransactions?: Transaction[];
-  blankPlannerTransactions?: Transaction[];
-  plannerTransactions?: Transaction[];
   onSelectMonth?: (monthKey: string) => void;
-  onAddPlanner: (input: NewTransactionInput, mode?: PlannerMode) => void;
-  onRemovePlanner: (id: string, mode?: PlannerMode) => void;
-  onClearPlanner: (mode?: PlannerMode) => void;
   onAddTransaction?: () => void;
 }
 
@@ -49,13 +36,7 @@ function pct(part: number, whole: number): number {
 
 export function InsightsView({
   transactions,
-  currentMonthPlannerTransactions,
-  blankPlannerTransactions,
-  plannerTransactions = [],
   onSelectMonth,
-  onAddPlanner,
-  onRemovePlanner,
-  onClearPlanner,
   onAddTransaction,
 }: InsightsViewProps) {
   const [subTab, setSubTab] = useState<InsightsSubTab>('trends');
@@ -145,93 +126,6 @@ export function InsightsView({
     return 'All Time';
   }, [categoryScope, selectedMonth, selectedYear]);
 
-  const [plannerMode, setPlannerMode] = useState<PlannerMode>('current-month');
-
-  const currentMonthEntries = useMemo(
-    () => currentMonthPlannerTransactions ?? plannerTransactions,
-    [currentMonthPlannerTransactions, plannerTransactions]
-  );
-  const blankEntries = useMemo(
-    () => blankPlannerTransactions ?? [],
-    [blankPlannerTransactions]
-  );
-
-  // Planner calculations
-  const plannerRelevantTx = useMemo(() => {
-    if (plannerMode === 'blank') {
-      return blankEntries;
-    }
-    const currentMonthSheetTx = transactions.filter((t) => monthKey(t.date) === thisMonth);
-    return [...currentMonthSheetTx, ...currentMonthEntries];
-  }, [transactions, currentMonthEntries, blankEntries, thisMonth, plannerMode]);
-
-  const plannerIncome = plannerRelevantTx
-    .filter((t) => t.type === 'income')
-    .reduce((s, t) => s + t.amount, 0);
-  const plannerExpenses = plannerRelevantTx
-    .filter((t) => t.type === 'expense')
-    .reduce((s, t) => s + t.amount, 0);
-  const plannerInvestment = plannerRelevantTx
-    .filter(isCountedInvestment)
-    .reduce((s, t) => s + t.amount, 0);
-  const plannerLiquid = plannerIncome - plannerExpenses - plannerInvestment;
-  const plannerSavingsPct = pct(plannerInvestment + plannerLiquid, plannerIncome);
-
-  const previousClose = useMemo(() => {
-    if (plannerMode === 'blank') {
-      return 0;
-    }
-    const monthly = buildMonthlyKPIs(transactions, recipeConfig.openingBalance);
-    const prior = monthly.filter((m) => m.key < thisMonth);
-    return prior.length > 0
-      ? prior[prior.length - 1].closingLiquid
-      : recipeConfig.openingBalance;
-  }, [transactions, thisMonth, recipeConfig, plannerMode]);
-  const plannerClosingBalance = previousClose + plannerLiquid;
-
-  const plannerDisplayList = useMemo(() => {
-    return plannerMode === 'blank' ? blankEntries : currentMonthEntries;
-  }, [blankEntries, currentMonthEntries, plannerMode]);
-
-  function handlePlannerFormSubmit(data: TransactionFormData) {
-    onAddPlanner(
-      {
-        date: data.date,
-        type: data.type,
-        category: data.category,
-        amount: data.amount,
-        comment: data.comment,
-        investmentType: data.investmentType,
-      },
-      plannerMode
-    );
-
-    if (
-      data.type === 'investment' &&
-      data.redemptionPL &&
-      data.redemptionPL.amount > 0
-    ) {
-      const isProfit = data.redemptionPL.type === 'profit';
-      const plType = isProfit ? 'income' : 'expense';
-      const suffix = isProfit ? 'Profit' : 'Loss';
-      const plCategory = `${data.category.trim()} - ${suffix}`;
-      const plComment = data.comment?.trim()
-        ? `${data.comment.trim()} - ${suffix}`
-        : plCategory;
-
-      onAddPlanner(
-        {
-          date: data.date,
-          type: plType,
-          category: plCategory,
-          amount: data.redemptionPL.amount,
-          comment: plComment,
-        },
-        plannerMode
-      );
-    }
-  }
-
   const chartColors = theme.chartColors;
 
   return (
@@ -243,17 +137,16 @@ export function InsightsView({
             Financial Insights
           </h2>
           <p className="text-xs text-text-muted">
-            Trends, category breakdown, and scenario planner
+            Trends and category breakdown
           </p>
         </div>
 
         {/* Sub-tab Pills (Full width on mobile, inline on desktop) */}
-        <div className="grid grid-cols-3 w-full sm:w-auto items-center gap-1 rounded-2xl border border-border/80 bg-surface/80 p-1 backdrop-blur-md shadow-warm-sm">
+        <div className="grid grid-cols-2 w-full sm:w-auto items-center gap-1 rounded-2xl border border-border/80 bg-surface/80 p-1 backdrop-blur-md shadow-warm-sm">
           {(
             [
               { id: 'trends', label: 'Trends', icon: TrendingUp },
               { id: 'categories', label: 'Categories', icon: PieChartIcon },
-              { id: 'planner', label: 'Planner', icon: Sparkles },
             ] as const
           ).map((tab) => {
             const active = subTab === tab.id;
@@ -623,217 +516,6 @@ export function InsightsView({
           )}
         </motion.div>
       )}
-
-      {/* SUB-TAB 3: PLANNER */}
-      {subTab === 'planner' && (
-        <motion.div
-          key="planner-tab"
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={springSoft}
-          className="space-y-4"
-        >
-          {/* Planner Mode Selector */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-border/80 bg-surface/80 p-3.5 backdrop-blur-md shadow-warm-sm">
-            <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-                Simulation Baseline
-              </span>
-              <p className="text-xs text-text-secondary mt-0.5">
-                {plannerMode === 'current-month'
-                  ? `Includes actual Google Sheet entries for ${monthLabel(thisMonth)} + staged what-if entries.`
-                  : 'Blank canvas — every transaction is 100% in-memory only.'}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 w-full sm:w-auto items-center gap-1 rounded-xl border border-border/80 bg-surface-muted/60 p-1 self-start sm:self-auto shrink-0">
-              {(
-                [
-                  { id: 'current-month', label: 'Current Month', icon: Calendar },
-                  { id: 'blank', label: 'Blank', icon: Layers },
-                ] as const
-              ).map((mode) => {
-                const active = plannerMode === mode.id;
-                const Icon = mode.icon;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => setPlannerMode(mode.id)}
-                    className={`relative flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-200 outline-none active:scale-95 ${
-                      active ? 'text-primary-foreground' : 'text-text-muted hover:text-text'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="plannerModePill"
-                        className="absolute inset-0 rounded-lg bg-primary shadow-sm"
-                        transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                      />
-                    )}
-                    <span className="relative z-10 flex items-center gap-1.5">
-                      <Icon className="h-3.5 w-3.5" />
-                      <span>{mode.label}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Planner KPIs */}
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-6">
-            <StatCard
-              label="Credits"
-              value={formatCurrency(plannerIncome)}
-              tone="text-emerald-600 dark:text-emerald-400"
-            />
-            <StatCard
-              label="Debits"
-              value={formatCurrency(plannerExpenses)}
-              tone="text-rose-600 dark:text-rose-400"
-            />
-            <StatCard
-              label="Investment"
-              value={formatCurrency(plannerInvestment)}
-              tone="text-violet-600 dark:text-violet-400"
-            />
-            <StatCard
-              label="Net Liquid"
-              value={formatCurrency(plannerLiquid)}
-              tone={
-                plannerLiquid >= 0
-                  ? 'text-teal-600 dark:text-teal-400'
-                  : 'text-rose-600 dark:text-rose-400'
-              }
-            />
-            <StatCard
-              label="Savings %"
-              value={`${plannerSavingsPct.toFixed(1)}%`}
-              tone={
-                plannerSavingsPct >= 0
-                  ? 'text-teal-600 dark:text-teal-400'
-                  : 'text-rose-600 dark:text-rose-400'
-              }
-            />
-            <StatCard
-              label="Closing Cash"
-              value={formatCurrency(plannerClosingBalance)}
-              tone={
-                plannerClosingBalance >= 0
-                  ? 'text-text'
-                  : 'text-rose-600 dark:text-rose-400'
-              }
-            />
-          </div>
-
-          {/* Add Planning Entry Form */}
-          <div className="cozy-card border-border p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-text">
-                Simulate New Entry
-              </h3>
-              <span className="text-[11px] font-medium text-text-muted">In-memory only</span>
-            </div>
-            <TransactionForm
-              transactions={transactions}
-              submitLabel="Add to Plan"
-              onSubmit={handlePlannerFormSubmit}
-              layout="inline"
-              showDate={false}
-              resetOnSubmit={true}
-            />
-          </div>
-
-          {/* Staged Planning Entries */}
-          <div>
-            <div className="mb-2 flex items-center justify-between px-1">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                {plannerMode === 'blank' ? 'In-Memory Entries' : 'Staged What-If Entries'} (
-                {plannerDisplayList.length})
-              </h3>
-              {plannerDisplayList.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onClearPlanner(plannerMode)}
-                  className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline active:scale-95"
-                >
-                  Clear all
-                </button>
-              )}
-            </div>
-
-            {plannerDisplayList.length === 0 ? (
-              <EmptyState
-                icon={<Sparkles className="h-6 w-6" strokeWidth={2} />}
-                title={plannerMode === 'blank' ? 'No in-memory entries yet' : 'No planning entries yet'}
-                description={
-                  plannerMode === 'blank'
-                    ? 'In Blank mode, every transaction is in-memory. Add what-if credits, debits, or investments above to build a scenario from scratch.'
-                    : 'Add what-if credits, debits, or investments above to simulate cash flow on top of your current month without altering your Google Sheet.'
-                }
-              />
-            ) : (
-              <ul className="space-y-2">
-                {plannerDisplayList.map((t) => (
-                  <li
-                    key={t.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-surface-strong/90 px-4 py-3 shadow-warm-sm"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-text">
-                        {t.category}
-                        <span
-                          className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                            t.type === 'income'
-                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                              : t.type === 'expense'
-                              ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                              : 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
-                          }`}
-                        >
-                          {t.type === 'income' ? 'credit' : t.type === 'expense' ? 'debit' : t.type}
-                        </span>
-                      </p>
-                      <p className="text-xs font-bold text-text-secondary mt-0.5 tabular-nums">
-                        {formatCurrency(t.amount)}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onRemovePlanner(t.id, plannerMode)}
-                      className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 active:scale-95 dark:text-rose-400 hover:bg-rose-500/10"
-                    >
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </motion.div>
-      )}
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone: string;
-}) {
-  return (
-    <div className="cozy-card border-border p-3">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-        {label}
-      </p>
-      <p className={`mt-1 font-display text-base sm:text-lg font-bold tabular-nums ${tone}`}>
-        {value}
-      </p>
     </div>
   );
 }

@@ -2,10 +2,10 @@ import { useState } from 'react';
 import {
   BookOpen,
   CalendarSync,
+  Database,
   Download,
   Eye,
   EyeOff,
-  FileSpreadsheet,
   FileText,
   Info,
   LogOut,
@@ -30,15 +30,14 @@ interface SettingsViewProps {
   userName?: string;
   userEmail?: string;
   userPicture?: string;
-  spreadsheetTitle?: string;
   onAbout: () => void;
   onRecipe: () => void;
   onRecurring: () => void;
+  onBackup: () => void;
   onGuide: () => void;
   onTour: () => void;
   onPrivacy: () => void;
   onTerms: () => void;
-  onChangeSheet: () => void;
   onLogout: () => void;
   onInstallGuide: () => void;
 }
@@ -47,15 +46,14 @@ export function SettingsView({
   userName,
   userEmail,
   userPicture,
-  spreadsheetTitle,
   onAbout,
   onRecipe,
   onRecurring,
+  onBackup,
   onGuide,
   onTour,
   onPrivacy,
   onTerms,
-  onChangeSheet,
   onLogout,
   onInstallGuide,
 }: SettingsViewProps) {
@@ -125,27 +123,27 @@ export function SettingsView({
             </button>
           </div>
 
-          {/* Linked Google Sheet */}
+          {/* Cloud Sync & CSV Backup */}
           <div className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-surface/80 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                <FileSpreadsheet className="h-4 w-4" />
+                <Database className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-                  Connected Sheet
+                  Database Sync
                 </p>
                 <p className="truncate text-xs font-medium text-text">
-                  {spreadsheetTitle || 'Personal Finance Sheet'}
+                  Import .xlsx / CSV / JSON or export backups
                 </p>
               </div>
             </div>
             <button
               type="button"
-              onClick={onChangeSheet}
+              onClick={onBackup}
               className="shrink-0 self-start sm:self-auto rounded-lg border border-border/80 bg-surface-strong px-2.5 py-1.5 text-xs font-medium text-text-secondary hover:border-border hover:text-text active:scale-95"
             >
-              Change Sheet
+              Import / Backup
             </button>
           </div>
         </div>
@@ -352,7 +350,7 @@ export function SettingsView({
               <div>
                 <p className="text-xs font-semibold text-text">User & Formula Guide</p>
                 <p className="text-[11px] text-text-muted">
-                  Formulas, sheet formatting, and best practices
+                  Formulas, import/backup, and best practices
                 </p>
               </div>
             </div>
@@ -447,7 +445,7 @@ export function SettingsView({
               <div>
                 <p className="text-xs font-semibold text-text">Privacy Policy</p>
                 <p className="text-[11px] text-text-muted">
-                  Zero third-party trackers. Your Google Sheet is yours alone.
+                  Zero third-party trackers. Your data stays private with RLS.
                 </p>
               </div>
             </div>

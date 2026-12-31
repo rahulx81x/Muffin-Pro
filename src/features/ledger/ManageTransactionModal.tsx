@@ -3,30 +3,21 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import {
-  createTransaction,
-  deleteTransaction,
   AuthRequiredError,
-  updateTransaction,
-  type MutationResult,
+  saveTransactionAtomic,
+  type SaveTransactionResult,
 } from '../../api/client';
 import { backdropVariants, popoverVariants, springSoft } from '../../lib/motion';
-import { TAB_BY_TYPE, newRowId } from '@shared';
-import type {
-  SheetRowData,
-  Transaction,
-  TransactionType,
-} from '../../domain/types';
-import { monthKey } from '../../domain/metrics';
+import type { Transaction, TransactionType } from '../../domain/types';
 import { FocusTrap } from '../../components/atoms/FocusTrap';
 import {
   TransactionForm,
-  isAllowanceSelfCategory,
   type TransactionFormData,
 } from '../../components/molecules/TransactionForm';
 import { SoftButton } from '../../components/ui/SoftButton';
 
 export interface ManageSuccessPayload {
-  result: MutationResult;
+  result: SaveTransactionResult;
   didLogPL: boolean;
   plType?: 'profit' | 'loss';
   plAction?: 'added' | 'updated' | 'flipped' | 'removed';
@@ -40,9 +31,7 @@ interface ManageTransactionModalProps {
   mode: 'add' | 'edit';
   transaction?: Transaction | null;
   linkedPlTransaction?: Transaction | null;
-  /** Sheet transactions to derive top category chips. */
   transactions?: Transaction[];
-  /** Existing investment-type labels from sheet transactions. */
   investmentTypeOptions?: string[];
   onClose: () => void;
   onSuccess: (payload: ManageSuccessPayload) => Promise<void> | void;
@@ -50,35 +39,6 @@ interface ManageTransactionModalProps {
 
 const closeBtnClass =
   'inline-flex min-h-11 min-w-11 h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-canvas/90 text-text-secondary shadow-warm-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50';
-
-function buildRowData(
-  type: TransactionType,
-  date: string,
-  category: string,
-  amount: number,
-  comment: string,
-  investmentType: string,
-  rowId?: string
-): SheetRowData {
-  const idFields = rowId ? { Id: rowId } : {};
-  if (type === 'investment') {
-    return {
-      ...idFields,
-      Date: date,
-      Category: category,
-      Amount: amount,
-      'Investment Type': investmentType,
-      Comment: comment,
-    };
-  }
-  return {
-    ...idFields,
-    Date: date,
-    Category: category,
-    Amount: amount,
-    Comment: comment,
-  };
-}
 
 export function ManageTransactionModal({
   open,
@@ -97,14 +57,16 @@ export function ManageTransactionModal({
     if (linkedPlTransaction !== undefined) return linkedPlTransaction;
     if (
       mode !== 'edit' ||
-      !transaction?.rowId ||
+      !transaction?.id ||
       transaction.type !== 'investment' ||
       transaction.amount >= 0
     ) {
       return null;
     }
-    const expectedPlId = `mfn_pl_${transaction.rowId}`;
-    return transactions.find((tx) => tx.rowId === expectedPlId) ?? null;
+    return (
+      transactions.find((tx) => tx.linkedTransactionId === transaction.id) ??
+      null
+    );
   }, [linkedPlTransaction, mode, transaction, transactions]);
 
   const initialValues = useMemo(() => {
@@ -152,268 +114,42 @@ export function ManageTransactionModal({
     setSaving(true);
     setError(null);
 
-    const tabName = TAB_BY_TYPE[formData.type];
     const isInvestment = formData.type === 'investment';
     const isRedemption = isInvestment && formData.amount < 0;
 
     try {
-      let result: MutationResult;
-      let effectiveInvestmentRowId: string | undefined;
-
-      if (mode === 'add') {
-        if (isInvestment) {
-          effectiveInvestmentRowId = newRowId();
-        }
-        const rowData = buildRowData(
-          formData.type,
-          formData.date,
-          formData.category,
-          formData.amount,
-          formData.comment,
-          formData.investmentType,
-          effectiveInvestmentRowId
-        );
-        result = await createTransaction(tabName, rowData);
-      } else if (transaction) {
-        if (!transaction.tabName || transaction.rowIndex == null) {
-          throw new Error('Missing sheet location for this transaction.');
-        }
-
-        effectiveInvestmentRowId =
-          transaction.rowId || (isInvestment ? newRowId() : undefined);
-
-        const rowData = buildRowData(
-          formData.type,
-          formData.date,
-          formData.category,
-          formData.amount,
-          formData.comment,
-          formData.investmentType,
-          effectiveInvestmentRowId
-        );
-
-        const expected = {
-          date: transaction.date,
-          category: transaction.category,
-          amount: transaction.amount,
-        };
-
-        const targetTab = TAB_BY_TYPE[formData.type];
-        const sameTab = transaction.tabName === targetTab;
-
-        if (sameTab) {
-          result = await updateTransaction(
-            transaction.tabName,
-            transaction.rowIndex,
-            rowData,
-            expected,
-            transaction.rowId
-          );
-        } else {
-          await deleteTransaction(
-            transaction.tabName,
-            transaction.rowIndex,
-            expected,
-            transaction.rowId
-          );
-          result = await createTransaction(tabName, rowData);
-        }
-      } else {
+      if (mode === 'edit' && !transaction?.id) {
         throw new Error('Missing transaction data.');
       }
 
-      let didLogPL = false;
-      let plType: 'profit' | 'loss' | undefined;
-      let plAction: 'added' | 'updated' | 'flipped' | 'removed' | undefined;
+      const result = await saveTransactionAtomic({
+        id: mode === 'edit' ? transaction?.id : undefined,
+        type: formData.type,
+        date: formData.date,
+        category: formData.category,
+        amount: formData.amount,
+        investmentType: isInvestment ? formData.investmentType : undefined,
+        comment: formData.comment,
+        deductFromAllowance:
+          mode === 'add' &&
+          formData.type === 'expense' &&
+          Boolean(formData.deductFromAllowance),
+        redemptionPL:
+          isRedemption && formData.redemptionPL && formData.redemptionPL.amount > 0
+            ? formData.redemptionPL
+            : null,
+      });
 
-      // ── Allowance - Self deduction (add-mode expense only) ──────────────
-      if (
-        mode === 'add' &&
-        formData.type === 'expense' &&
-        formData.deductFromAllowance
-      ) {
-        const targetMonth = monthKey(formData.date);
-        // Identify transactions that existed before this new transaction was added
-        const initialAllowanceIds = new Set(
-          transactions
-            .filter((tx) => isAllowanceSelfCategory(tx.category))
-            .map((tx) => tx.id)
-            .filter(Boolean)
-        );
-
-        // Gather all Allowance - Self expense entries for the month, sorted most-recent first
-        const allowanceTxs = result.transactions
-          .filter(
-            (tx) =>
-              (initialAllowanceIds.size === 0 || initialAllowanceIds.has(tx.id)) &&
-              tx.type === 'expense' &&
-              isAllowanceSelfCategory(tx.category) &&
-              monthKey(tx.date) === targetMonth &&
-              tx.tabName != null &&
-              tx.rowIndex != null
-          )
-          .sort((a, b) => b.date.localeCompare(a.date));
-
-        if (allowanceTxs.length > 0) {
-          let remaining = formData.amount;
-          for (const allowanceTx of allowanceTxs) {
-            if (remaining <= 0) break;
-            const deductNow = Math.min(remaining, allowanceTx.amount);
-            const newAmount = allowanceTx.amount - deductNow;
-            const deductNote = `[Deducted ₹${deductNow.toLocaleString()} for "${formData.category}" on ${formData.date}]`;
-            const newComment = allowanceTx.comment
-              ? `${allowanceTx.comment}\n${deductNote}`
-              : deductNote;
-            const patchData: SheetRowData = {
-              Date: allowanceTx.date,
-              Category: allowanceTx.category,
-              Amount: newAmount,
-              Comment: newComment,
-              ...(allowanceTx.rowId ? { Id: allowanceTx.rowId } : {}),
-            };
-            result = await updateTransaction(
-              allowanceTx.tabName!,
-              allowanceTx.rowIndex!,
-              patchData,
-              { date: allowanceTx.date, category: allowanceTx.category, amount: allowanceTx.amount },
-              allowanceTx.rowId
-            );
-            remaining -= deductNow;
-          }
-        }
-        // If no allowance entries exist the expense was already saved — nothing else to do.
-      }
-
-      if (mode === 'add') {
-        if (
-          isRedemption &&
-          effectiveInvestmentRowId &&
-          formData.redemptionPL &&
-          formData.redemptionPL.amount > 0
-        ) {
-          const isProfit = formData.redemptionPL.type === 'profit';
-          const plTab = isProfit ? 'Income' : 'Expense';
-          const plRowType = isProfit ? 'income' : 'expense';
-          const suffix = isProfit ? 'Profit' : 'Loss';
-          const plCategory = `${formData.category.trim()} - ${suffix}`;
-          const plComment = formData.comment?.trim()
-            ? `${formData.comment.trim()} - ${suffix}`
-            : plCategory;
-
-          const plRowId = `mfn_pl_${effectiveInvestmentRowId}`;
-          const plRowData = buildRowData(
-            plRowType,
-            formData.date,
-            plCategory,
-            formData.redemptionPL.amount,
-            plComment,
-            '',
-            plRowId
-          );
-          result = await createTransaction(plTab, plRowData);
-          didLogPL = true;
-          plType = formData.redemptionPL.type;
-          plAction = 'added';
-        }
-      } else if (transaction) {
-        const expectedPlId = effectiveInvestmentRowId
-          ? `mfn_pl_${effectiveInvestmentRowId}`
-          : undefined;
-
-        const currentPlTx = expectedPlId
-          ? result.transactions.find((tx) => tx.rowId === expectedPlId) ??
-            resolvedLinkedPlTx
-          : null;
-
-        const hasNewPL =
-          isRedemption &&
-          Boolean(formData.redemptionPL && formData.redemptionPL.amount > 0);
-
-        if (hasNewPL && formData.redemptionPL) {
-          const isProfit = formData.redemptionPL.type === 'profit';
-          const newPlTab = isProfit ? 'Income' : 'Expense';
-          const newPlRowType = isProfit ? 'income' : 'expense';
-          const suffix = isProfit ? 'Profit' : 'Loss';
-          const plCategory = `${formData.category.trim()} - ${suffix}`;
-          const plComment = formData.comment?.trim()
-            ? `${formData.comment.trim()} - ${suffix}`
-            : plCategory;
-          const plRowId = expectedPlId || `mfn_pl_${newRowId()}`;
-          const plRowData = buildRowData(
-            newPlRowType,
-            formData.date,
-            plCategory,
-            formData.redemptionPL.amount,
-            plComment,
-            '',
-            plRowId
-          );
-
-          if (currentPlTx && currentPlTx.tabName && currentPlTx.rowIndex != null) {
-            if (currentPlTx.tabName === newPlTab) {
-              const plExpected = {
-                date: currentPlTx.date,
-                category: currentPlTx.category,
-                amount: currentPlTx.amount,
-              };
-              result = await updateTransaction(
-                currentPlTx.tabName,
-                currentPlTx.rowIndex,
-                plRowData,
-                plExpected,
-                currentPlTx.rowId
-              );
-              plAction = 'updated';
-            } else {
-              // Profit edited to loss or vice versa:
-              // Delete from old sheet tab, create on new sheet tab
-              const plExpected = {
-                date: currentPlTx.date,
-                category: currentPlTx.category,
-                amount: currentPlTx.amount,
-              };
-              await deleteTransaction(
-                currentPlTx.tabName,
-                currentPlTx.rowIndex,
-                plExpected,
-                currentPlTx.rowId
-              );
-              result = await createTransaction(newPlTab, plRowData);
-              plAction = 'flipped';
-            }
-          } else {
-            result = await createTransaction(newPlTab, plRowData);
-            plAction = 'added';
-          }
-
-          didLogPL = true;
-          plType = formData.redemptionPL.type;
-        } else if (
-          currentPlTx &&
-          currentPlTx.tabName &&
-          currentPlTx.rowIndex != null
-        ) {
-          // P/L entry was removed or changed to par
-          const plExpected = {
-            date: currentPlTx.date,
-            category: currentPlTx.category,
-            amount: currentPlTx.amount,
-          };
-          result = await deleteTransaction(
-            currentPlTx.tabName,
-            currentPlTx.rowIndex,
-            plExpected,
-            currentPlTx.rowId
-          );
-          plAction = 'removed';
-        }
-      }
+      const didLogPL =
+        result.plAction === 'added' ||
+        result.plAction === 'updated' ||
+        result.plAction === 'flipped';
 
       await onSuccess({
         result,
         didLogPL,
-        plType,
-        plAction,
+        plType: result.plType ?? undefined,
+        plAction: result.plAction ?? undefined,
         category: formData.category.trim(),
         txType: formData.type,
         isRedemption,

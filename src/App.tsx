@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
-import { completeTour, unlinkSheet, AuthRequiredError } from './api/client';
+import { completeTour, AuthRequiredError } from './api/client';
 import { ToastNotification } from './components/ui/ToastNotification';
 import { ConfirmModal } from './components/ui/ConfirmModal';
 import { FloatingNav } from './components/ui/FloatingNav';
@@ -9,17 +9,18 @@ import { MuffinIcon } from './components/ui/MuffinIcon';
 import { SkeletonKpiGrid } from './components/atoms/SkeletonKpiGrid';
 import { RecurringDueBanner } from './components/molecules/RecurringDueBanner';
 import { SignInScreen } from './features/auth/SignInScreen';
-import { SheetOnboarding } from './features/auth/SheetOnboarding';
 import { HomeView } from './features/home/HomeView';
 import { InsightsView } from './features/insights/InsightsView';
 import { SuperDashboard } from './features/insights/SuperDashboard';
 import { SuperDashboardFAB } from './features/insights/SuperDashboardFAB';
 import { LedgerView } from './features/ledger/LedgerView';
+import { PlannerView } from './features/planner/PlannerView';
 import {
   ManageTransactionModal,
   type ManageSuccessPayload,
 } from './features/ledger/ManageTransactionModal';
 import { AboutModal } from './features/settings/AboutModal';
+import { BackupModal } from './features/settings/BackupModal';
 import { HeaderMenu } from './features/settings/HeaderMenu';
 import { PrivacyModal } from './features/settings/PrivacyModal';
 import { PwaInstallModal } from './features/settings/PwaInstallModal';
@@ -34,9 +35,14 @@ import { useAuthSession } from './hooks/useAuthSession';
 import { usePlannerStore } from './hooks/usePlannerStore';
 import { useRecipeConfig } from './hooks/useRecipeConfig';
 import { useRecurringAutomation } from './hooks/useRecurringAutomation';
-import { useSheetTransactions } from './hooks/useSheetTransactions';
+import { useTransactions } from './hooks/useTransactions';
 import { useTheme } from './hooks/useTheme';
-import { buildFinancialMetrics, currentMonthKey, EMPTY_METRICS, monthKey } from './domain/metrics';
+import {
+  buildFinancialMetrics,
+  currentMonthKey,
+  EMPTY_METRICS,
+  monthKey,
+} from './domain/metrics';
 import { pageTransition, pageVariants, springSoft } from './lib/motion';
 import type {
   AppTab,
@@ -53,7 +59,6 @@ export default function App() {
     auth,
     setAuth,
     authError,
-    needsSheet,
     ready,
     statusMessage,
     setStatusMessage,
@@ -62,8 +67,7 @@ export default function App() {
   } = useAuthSession();
 
   const {
-    sheetTransactions,
-    setSheetTransactions,
+    transactions,
     ledgerTransactions,
     loading,
     error,
@@ -73,9 +77,8 @@ export default function App() {
     refreshTransactions,
     applyTransactions,
     executeDelete,
-  } = useSheetTransactions({
+  } = useTransactions({
     ready,
-    spreadsheetId: auth?.spreadsheetId,
     setAuth,
     setStatusMessage,
   });
@@ -110,10 +113,7 @@ export default function App() {
     logSingleRule: handleLogSingleRecurringRule,
     logAllDue: handleLogAllDueRecurring,
   } = useRecurringAutomation({
-    transactions: sheetTransactions,
-    onTransactionsCreated: (txs) => {
-      applyTransactions(txs);
-    },
+    transactions,
     onRefreshTransactions: async () => {
       await refreshTransactions();
     },
@@ -145,19 +145,20 @@ export default function App() {
   const linkedPlTransaction = useMemo(() => {
     if (
       manageMode !== 'edit' ||
-      !editingTx?.rowId ||
+      !editingTx?.id ||
       editingTx.type !== 'investment' ||
       editingTx.amount >= 0
     ) {
       return null;
     }
-    const expectedId = `mfn_pl_${editingTx.rowId}`;
-    return sheetTransactions.find((tx) => tx.rowId === expectedId) ?? null;
-  }, [manageMode, editingTx, sheetTransactions]);
+    return (
+      transactions.find((tx) => tx.linkedTransactionId === editingTx.id) ?? null
+    );
+  }, [manageMode, editingTx, transactions]);
 
   const investmentTypeOptions = useMemo(() => {
     const labels = new Set<string>();
-    for (const tx of sheetTransactions) {
+    for (const tx of transactions) {
       if (tx.type !== 'investment') continue;
       const label = (tx.investmentType || tx.category || '').trim();
       if (label) labels.add(label);
@@ -167,18 +168,18 @@ export default function App() {
       if (label) labels.add(label);
     }
     return Array.from(labels);
-  }, [sheetTransactions, recipeConfig.investments]);
+  }, [transactions, recipeConfig.investments]);
 
   const availableMonths = useMemo(() => {
     const keys = new Set<string>();
     keys.add(currentMonthKey());
-    sheetTransactions.forEach((tx) => {
+    transactions.forEach((tx) => {
       if (tx.date) {
         keys.add(monthKey(tx.date));
       }
     });
     return Array.from(keys).sort().reverse();
-  }, [sheetTransactions]);
+  }, [transactions]);
 
   useEffect(() => {
     if (!ready || !auth?.showTour) return;
@@ -186,11 +187,17 @@ export default function App() {
   }, [ready, auth?.showTour, openModal]);
 
   useEffect(() => {
-    setMetrics(buildFinancialMetrics(sheetTransactions, {
-      openingBalance: recipeConfig.openingBalance,
-      investments: recipeConfig.investments,
-    }, homeMonthKey));
-  }, [sheetTransactions, recipeConfig, homeMonthKey]);
+    setMetrics(
+      buildFinancialMetrics(
+        transactions,
+        {
+          openingBalance: recipeConfig.openingBalance,
+          investments: recipeConfig.investments,
+        },
+        homeMonthKey
+      )
+    );
+  }, [transactions, recipeConfig, homeMonthKey]);
 
   function openAddModal() {
     openModal({ kind: 'manage', mode: 'add', transaction: null });
@@ -230,50 +237,48 @@ export default function App() {
         if (payload.didLogPL) {
           setStatusMessage(
             payload.plType === 'profit'
-              ? (catLabel
-                  ? `Redemption ${catLabel} logged — Profit entry also added. ✓`
-                  : 'Redemption logged — Profit entry also added. ✓')
-              : (catLabel
-                  ? `Redemption ${catLabel} logged — Loss entry also added. ✓`
-                  : 'Redemption logged — Loss entry also added. ✓')
+              ? catLabel
+                ? `Redemption ${catLabel} logged — Profit entry also added. ✓`
+                : 'Redemption logged — Profit entry also added. ✓'
+              : catLabel
+                ? `Redemption ${catLabel} logged — Loss entry also added. ✓`
+                : 'Redemption logged — Loss entry also added. ✓'
           );
         } else {
           setStatusMessage(
-            catLabel
-              ? `${typeName} ${catLabel} added. ✓`
-              : `${typeName} added. ✓`
+            catLabel ? `${typeName} ${catLabel} added. ✓` : `${typeName} added. ✓`
           );
         }
       } else {
         if (payload.plAction === 'added') {
           setStatusMessage(
             payload.plType === 'profit'
-              ? (catLabel
-                  ? `Redemption ${catLabel} updated — Profit entry added. ✓`
-                  : 'Redemption updated — Profit entry added. ✓')
-              : (catLabel
-                  ? `Redemption ${catLabel} updated — Loss entry added. ✓`
-                  : 'Redemption updated — Loss entry added. ✓')
+              ? catLabel
+                ? `Redemption ${catLabel} updated — Profit entry added. ✓`
+                : 'Redemption updated — Profit entry added. ✓'
+              : catLabel
+                ? `Redemption ${catLabel} updated — Loss entry added. ✓`
+                : 'Redemption updated — Loss entry added. ✓'
           );
         } else if (payload.plAction === 'flipped') {
           setStatusMessage(
             payload.plType === 'profit'
-              ? (catLabel
-                  ? `Redemption ${catLabel} updated — switched to Profit entry. ✓`
-                  : 'Redemption updated — switched to Profit entry. ✓')
-              : (catLabel
-                  ? `Redemption ${catLabel} updated — switched to Loss entry. ✓`
-                  : 'Redemption updated — switched to Loss entry. ✓')
+              ? catLabel
+                ? `Redemption ${catLabel} updated — switched to Profit entry. ✓`
+                : 'Redemption updated — switched to Profit entry. ✓'
+              : catLabel
+                ? `Redemption ${catLabel} updated — switched to Loss entry. ✓`
+                : 'Redemption updated — switched to Loss entry. ✓'
           );
         } else if (payload.plAction === 'updated') {
           setStatusMessage(
             payload.plType === 'profit'
-              ? (catLabel
-                  ? `Redemption ${catLabel} & Profit updated. ✓`
-                  : 'Redemption & Profit updated. ✓')
-              : (catLabel
-                  ? `Redemption ${catLabel} & Loss updated. ✓`
-                  : 'Redemption & Loss updated. ✓')
+              ? catLabel
+                ? `Redemption ${catLabel} & Profit updated. ✓`
+                : 'Redemption & Profit updated. ✓'
+              : catLabel
+                ? `Redemption ${catLabel} & Loss updated. ✓`
+                : 'Redemption & Loss updated. ✓'
           );
         } else if (payload.plAction === 'removed') {
           setStatusMessage(
@@ -294,12 +299,11 @@ export default function App() {
         setStatusMessage('Signed out — please sign in again.');
         return;
       }
-      setStatusMessage('Saved to sheet, but refresh failed. Pull to reload.');
+      setStatusMessage('Saved, but refresh failed. Pull to reload.');
     }
   }
 
   function handleDelete(tx: Transaction) {
-    if (tx.tabName == null || tx.rowIndex == null) return;
     const label = tx.category || 'this transaction';
     openModal({
       kind: 'confirm',
@@ -321,50 +325,19 @@ export default function App() {
     }
   }
 
-  function handleChangeSheet() {
-    openModal({ kind: 'confirm', pending: { kind: 'unlink' } });
-  }
-
-  async function executeUnlinkSheet() {
-    setConfirmBusy(true);
-    setError(null);
-    try {
-      await unlinkSheet();
-      await refreshAuth();
-      setSheetTransactions([]);
-      closeModal();
-      setStatusMessage('Spreadsheet unlinked.');
-    } catch (err) {
-      if (err instanceof AuthRequiredError) {
-        setAuth(null);
-        closeModal();
-        return;
-      }
-      setError(err instanceof Error ? err.message : 'Could not unlink sheet.');
-      closeModal();
-    } finally {
-      setConfirmBusy(false);
-    }
-  }
-
   function handleConfirmAction() {
     if (!pendingConfirm) return;
-    if (pendingConfirm.kind === 'delete') {
-      void (async () => {
-        setConfirmBusy(true);
-        setMutating(true);
-        try {
-          const ok = await executeDelete(pendingConfirm.tx);
-          if (ok) closeModal();
-          // On failure, executeDelete already sets the error state — keep modal open
-        } finally {
-          setConfirmBusy(false);
-          setMutating(false);
-        }
-      })();
-      return;
-    }
-    void executeUnlinkSheet();
+    void (async () => {
+      setConfirmBusy(true);
+      setMutating(true);
+      try {
+        const ok = await executeDelete(pendingConfirm.tx);
+        if (ok) closeModal();
+      } finally {
+        setConfirmBusy(false);
+        setMutating(false);
+      }
+    })();
   }
 
   if (authBooting) {
@@ -373,31 +346,6 @@ export default function App() {
 
   if (!auth) {
     return <SignInScreen authError={authError} />;
-  }
-
-  if (needsSheet) {
-    return (
-      <SheetOnboarding
-        userName={auth.user.name || auth.user.email}
-        onLinked={(info) => {
-          setAuth((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  spreadsheetId: info.spreadsheetId,
-                  spreadsheetTitle: info.spreadsheetTitle,
-                  needsSheet: false,
-                }
-              : prev
-          );
-          setStatusMessage(
-            info.spreadsheetTitle
-              ? `Linked “${info.spreadsheetTitle}”.`
-              : 'Spreadsheet linked.'
-          );
-        }}
-      />
-    );
   }
 
   const toastText =
@@ -444,20 +392,14 @@ export default function App() {
                 className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_0_2px] shadow-primary/20"
                 aria-hidden="true"
               />
-              <button
-                type="button"
-                onClick={handleChangeSheet}
-                className="truncate text-left outline-none hover:text-text-secondary"
-                title="Change linked spreadsheet"
-              >
-                {auth.spreadsheetTitle || 'Synced from your Google Sheet'}
-              </button>
+              <span className="truncate">Cloud synced · Supabase</span>
             </p>
           </div>
           <HeaderMenu
             userName={auth.user.name}
             userEmail={auth.user.email}
             userPicture={auth.user.picture}
+            onOpenSettings={() => setActiveTab('settings')}
             onLogout={() => void handleLogout()}
           />
         </div>
@@ -504,7 +446,7 @@ export default function App() {
               {activeTab === 'home' ? (
                 <HomeView
                   metrics={metrics}
-                  transactions={sheetTransactions}
+                  transactions={transactions}
                   selectedMonth={homeMonthKey}
                   availableMonths={availableMonths}
                   onMonthChange={setHomeMonthKey}
@@ -526,36 +468,40 @@ export default function App() {
                     await refreshTransactions();
                   }}
                   onAddTransaction={openAddModal}
+                  onImport={() => openModal({ kind: 'backup' })}
                   recurringBanner={recurringBanner}
                 />
               ) : activeTab === 'insights' ? (
                 <InsightsView
                   transactions={ledgerTransactions}
-                  currentMonthPlannerTransactions={currentMonthPlannerTransactions}
-                  blankPlannerTransactions={blankPlannerTransactions}
                   onSelectMonth={(mKey) => {
                     setLedgerMonthFilter(mKey);
                     setActiveTab('ledger');
                   }}
-                  onAddPlanner={handleAddPlanner}
-                  onRemovePlanner={handleRemovePlanner}
-                  onClearPlanner={handleClearPlanner}
                   onAddTransaction={openAddModal}
+                />
+              ) : activeTab === 'planner' ? (
+                <PlannerView
+                  sheetTransactions={ledgerTransactions}
+                  currentMonthPlannerTransactions={currentMonthPlannerTransactions}
+                  blankPlannerTransactions={blankPlannerTransactions}
+                  onAdd={handleAddPlanner}
+                  onRemove={handleRemovePlanner}
+                  onClear={handleClearPlanner}
                 />
               ) : (
                 <SettingsView
                   userName={auth.user.name}
                   userEmail={auth.user.email}
                   userPicture={auth.user.picture}
-                  spreadsheetTitle={auth.spreadsheetTitle || undefined}
                   onAbout={() => openModal({ kind: 'about' })}
                   onRecipe={() => openModal({ kind: 'recipe' })}
                   onRecurring={() => openModal({ kind: 'recurring' })}
+                  onBackup={() => openModal({ kind: 'backup' })}
                   onGuide={() => openModal({ kind: 'guide' })}
                   onTour={() => openModal({ kind: 'tour' })}
                   onPrivacy={() => openModal({ kind: 'privacy' })}
                   onTerms={() => openModal({ kind: 'terms' })}
-                  onChangeSheet={handleChangeSheet}
                   onLogout={() => void handleLogout()}
                   onInstallGuide={() => openModal({ kind: 'install' })}
                 />
@@ -625,9 +571,15 @@ export default function App() {
       <RecipeModal
         open={modal?.kind === 'recipe'}
         onClose={closeModal}
-        spreadsheetId={auth.spreadsheetId}
-        spreadsheetTitle={auth.spreadsheetTitle}
         investmentTypeSuggestions={investmentTypeOptions}
+      />
+      <BackupModal
+        open={modal?.kind === 'backup'}
+        onClose={closeModal}
+        transactions={transactions}
+        onImported={async () => {
+          await Promise.all([refreshAuth(), refreshTransactions()]);
+        }}
       />
       <RecurringManagerModal
         open={modal?.kind === 'recurring'}
@@ -635,7 +587,7 @@ export default function App() {
         onLogSingleRule={handleLogSingleRecurringRule}
         onLogAllDue={handleLogAllDueRecurring}
         logging={recurringLogging}
-        transactions={sheetTransactions}
+        transactions={transactions}
         investmentTypeOptions={investmentTypeOptions}
       />
       <ManageTransactionModal
@@ -643,29 +595,17 @@ export default function App() {
         mode={manageMode}
         transaction={editingTx}
         linkedPlTransaction={linkedPlTransaction}
-        transactions={sheetTransactions}
+        transactions={transactions}
         investmentTypeOptions={investmentTypeOptions}
         onClose={closeModal}
         onSuccess={handleManageSuccess}
       />
       <ConfirmModal
         open={modal?.kind === 'confirm'}
-        title={
-          pendingConfirm?.kind === 'unlink'
-            ? 'Unlink spreadsheet?'
-            : 'Delete transaction?'
-        }
-        message={
-          pendingConfirm?.kind === 'unlink'
-            ? 'Unlink this spreadsheet from Muffin on this account? You can link another one next.'
-            : `Delete ${pendingConfirm?.label ?? 'this transaction'}?`
-        }
-        confirmLabel={
-          pendingConfirm?.kind === 'unlink' ? 'Unlink' : 'Delete'
-        }
-        variant={
-          pendingConfirm?.kind === 'delete' ? 'destructive' : 'default'
-        }
+        title="Delete transaction?"
+        message={`Delete ${pendingConfirm?.label ?? 'this transaction'}?`}
+        confirmLabel="Delete"
+        variant="destructive"
         busy={confirmBusy}
         onConfirm={handleConfirmAction}
         onCancel={() => {
