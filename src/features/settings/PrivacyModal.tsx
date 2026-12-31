@@ -83,7 +83,7 @@ export function PrivacyModal({ open, onClose }: PrivacyModalProps) {
 
             <div className="mt-4 space-y-3.5 text-xs text-text-secondary">
               <p>
-                <strong>Muffin</strong> is an independently developed personal software application created by <strong>Rahul Gouri</strong> (not a corporate organization or business entity). Your financial transactions, starting balances, and recurring rules are stored in a Supabase Postgres database isolated per account with Row Level Security (RLS), so only your authenticated account can read or modify your records.
+                <strong>Muffin Pro</strong> is an independently developed personal software application created by <strong>Rahul Gouri</strong> (not a corporate organization or business entity). Your financial transactions, starting balances, and recurring rules are stored in a Supabase Postgres database isolated per account with Row Level Security (RLS), so only your authenticated account can read or modify your records.
               </p>
 
               <div className="rounded-2xl border border-primary/30 bg-primary/10 p-3.5 text-text">

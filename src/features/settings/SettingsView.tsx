@@ -116,7 +116,7 @@ export function SettingsView({
               type="button"
               onClick={onLogout}
               className="inline-flex items-center gap-1.5 rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive transition-all hover:bg-destructive/15 active:scale-95"
-              title="Sign out of Muffin"
+              title="Sign out of Muffin Pro"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Log out</span>
@@ -398,7 +398,7 @@ export function SettingsView({
                   <Download className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-text">Install Muffin App</p>
+                  <p className="text-xs font-semibold text-text">Install Muffin Pro</p>
                   <p className="text-[11px] text-text-muted">
                     Install to home screen for native offline experience
                   </p>
@@ -424,7 +424,7 @@ export function SettingsView({
                 <Info className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-text">About Muffin</p>
+                <p className="text-xs font-semibold text-text">About Muffin Pro</p>
                 <p className="text-[11px] text-text-muted">
                   Version, developer information & license
                 </p>
@@ -464,7 +464,7 @@ export function SettingsView({
               <div>
                 <p className="text-xs font-semibold text-text">Terms of Service</p>
                 <p className="text-[11px] text-text-muted">
-                  Terms of use for Muffin PWA
+                  Terms of use for Muffin Pro
                 </p>
               </div>
             </div>
@@ -474,7 +474,7 @@ export function SettingsView({
 
         {/* Developer attribution compliance rule */}
         <p className="pt-2 text-center text-[11px] text-text-muted">
-          Muffin is an independent developer project crafted with 🧁 by Rahul Gouri.
+          Muffin Pro is an independent developer project crafted with 🧁 by Rahul Gouri.
         </p>
       </section>
 

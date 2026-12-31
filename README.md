@@ -1,6 +1,6 @@
-# Muffin — Personal Finance PWA
+# Muffin Pro — Personal Finance PWA
 
-**Muffin** is a cozy, mobile-first personal finance Progressive Web App (with Capacitor Android packaging) built and maintained independently by **Rahul Gouri**.
+**Muffin Pro** is a cozy, mobile-first personal finance Progressive Web App (with Capacitor Android packaging) built and maintained independently by **Rahul Gouri**. The installed app name is **Muffin Pro**; inside the UI it renders **Muffin** with a Supabase-inspired emerald bolt **PRO** badge (`ProBadge.tsx`).
 
 Track credits, debits, investments, Provident Fund, starting balances (**Recipe**), and recurring SIP/bill rules in a **Supabase Postgres** database protected by **Row Level Security (RLS)** — with basic Google Sign-In (no Drive/Sheets access required) and built-in **`.xlsx` / `.csv` / `.json` import & backup**.
 

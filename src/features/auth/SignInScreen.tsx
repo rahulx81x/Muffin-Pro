@@ -10,6 +10,7 @@ import { pageTransition, springSoft } from '../../lib/motion';
 import { signInWithGoogle } from '../../api/client';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { MuffinIcon } from '../../components/ui/MuffinIcon';
+import { ProBadge } from '../../components/ui/ProBadge';
 
 interface SignInScreenProps {
   authError?: string | null;
@@ -108,6 +109,7 @@ export function SignInScreen({ authError }: SignInScreenProps) {
               <span className="bg-gradient-to-br from-primary-muted via-primary to-primary-muted bg-clip-text text-transparent">
                 Muffin
               </span>
+              <ProBadge size="md" className="translate-y-0.5" />
             </h1>
             <p className="mt-3 max-w-md font-display text-xl font-semibold leading-snug tracking-[-0.02em] text-text sm:text-2xl">
               Your money, baked into a live dashboard
@@ -188,7 +190,7 @@ export function SignInScreen({ authError }: SignInScreenProps) {
                     Private by design
                   </h2>
                   <p className="mt-1.5 text-xs leading-relaxed text-text-secondary sm:text-[13px]">
-                    Muffin only requests your basic Google identity (email, name,
+                    Muffin Pro only requests your basic Google identity (email, name,
                     avatar) to sign you in. Your ledger is stored in a Supabase
                     Postgres database isolated by row-level security, never sold,
                     and exportable anytime as JSON or CSV.
@@ -211,7 +213,7 @@ export function SignInScreen({ authError }: SignInScreenProps) {
         </motion.div>
 
         <footer className="relative z-10 mt-10 border-t border-border/70 pt-5 text-center text-[11px] leading-normal text-text-muted lg:mt-12 lg:text-left">
-          By signing in, you agree to Muffin’s{' '}
+          By signing in, you agree to Muffin Pro’s{' '}
           <a
             href="/terms.html"
             target="_blank"

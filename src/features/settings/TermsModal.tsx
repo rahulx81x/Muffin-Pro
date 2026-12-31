@@ -83,13 +83,13 @@ export function TermsModal({ open, onClose }: TermsModalProps) {
 
             <div className="mt-4 space-y-3.5 text-xs text-text-secondary">
               <p>
-                Welcome to <strong>Muffin</strong>, an independently developed personal software project by <strong>Rahul Gouri</strong>. By signing in with your Google Account, you agree to these Terms of Service.
+                Welcome to <strong>Muffin Pro</strong>, an independently developed personal software project by <strong>Rahul Gouri</strong>. By signing in with your Google Account, you agree to these Terms of Service.
               </p>
 
               <div>
                 <h4 className="font-bold text-text mb-1">1. Personal Use Dashboard</h4>
                 <p>
-                  Muffin is a personal finance PWA dashboard backed by Supabase Postgres with Row Level Security (RLS), allowing you to track credits, debits, investments, and recurring entries privately.
+                  Muffin Pro is a personal finance PWA dashboard backed by Supabase Postgres with Row Level Security (RLS), allowing you to track credits, debits, investments, and recurring entries privately.
                 </p>
               </div>
 

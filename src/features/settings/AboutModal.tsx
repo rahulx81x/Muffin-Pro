@@ -8,6 +8,7 @@ import {
 } from '../../lib/motion';
 import { SoftButton } from '../../components/ui/SoftButton';
 import { MuffinIcon } from '../../components/ui/MuffinIcon';
+import { ProBadge } from '../../components/ui/ProBadge';
 import { FocusTrap } from '../../components/atoms/FocusTrap';
 import { useEffect } from 'react';
 
@@ -71,7 +72,8 @@ export function AboutModal({
                   className="mt-1 flex items-center gap-2 font-display text-base font-bold text-text"
                 >
                   <MuffinIcon className="muffin-icon h-6 w-6 text-primary" />
-                  Muffin
+                  <span>Muffin</span>
+                  <ProBadge size="xs" />
                 </h2>
                 <p className="mt-0.5 text-xs text-text-secondary">
                   Vibe Coded by Rahul Gouri, 2026

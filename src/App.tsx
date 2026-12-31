@@ -6,6 +6,7 @@ import { ConfirmModal } from './components/ui/ConfirmModal';
 import { FloatingNav } from './components/ui/FloatingNav';
 import { LoadingScreen } from './components/ui/LoadingScreen';
 import { MuffinIcon } from './components/ui/MuffinIcon';
+import { ProBadge } from './components/ui/ProBadge';
 import { SkeletonKpiGrid } from './components/atoms/SkeletonKpiGrid';
 import { RecurringDueBanner } from './components/molecules/RecurringDueBanner';
 import { SignInScreen } from './features/auth/SignInScreen';
@@ -381,10 +382,11 @@ export default function App() {
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
               <MuffinIcon className="muffin-icon h-7 w-7 text-primary" />
-              <h1 className="font-display text-[1.2rem] font-bold leading-none tracking-[-0.03em] text-text">
+              <h1 className="flex items-center gap-1.5 font-display text-[1.2rem] font-bold leading-none tracking-[-0.03em] text-text">
                 <span className="bg-gradient-to-r from-primary-muted to-primary bg-clip-text text-transparent">
                   Muffin
                 </span>
+                <ProBadge size="xs" />
               </h1>
             </div>
             <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-text-muted">

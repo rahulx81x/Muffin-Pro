@@ -183,7 +183,7 @@ export function UserGuideModal({
               <div className="space-y-4">
                 <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm text-text">
                     <h3 className="font-display font-bold text-primary mb-1 flex items-center gap-2">
-                      <MuffinIcon className="muffin-icon h-4 w-4 text-primary" /> Welcome to Muffin!
+                      <MuffinIcon className="muffin-icon h-4 w-4 text-primary" /> Welcome to Muffin Pro!
                     </h3>
                   <p className="text-xs text-text-secondary leading-relaxed">
                     Muffin stores your personal finance ledger in a private Supabase Postgres

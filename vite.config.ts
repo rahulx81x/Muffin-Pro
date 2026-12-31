@@ -23,10 +23,10 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'Muffin',
-        short_name: 'Muffin',
+        name: 'Muffin Pro',
+        short_name: 'Muffin Pro',
         description:
-          'Muffin — track income, expenses, and investments on your phone with Supabase sync',
+          'Muffin Pro — track income, expenses, and investments on your phone with Supabase sync',
         lang: 'en',
         start_url: '/',
         scope: '/',

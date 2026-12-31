@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.rahulgouri.muffin',
-  appName: 'Muffin',
+  appName: 'Muffin Pro',
   webDir: 'dist',
   server: {
     url: 'https://muffin-pro.netlify.app',

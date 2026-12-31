@@ -1,6 +1,6 @@
-# Muffin — Developer Knowledge Transfer (KT) Document
+# Muffin Pro — Developer Knowledge Transfer (KT) Document
 
-> **Project Identity**: Muffin is an independently developed personal software application created by **Rahul Gouri**. It is an independent developer project, NOT an enterprise or corporate organization. All documentation, privacy policies, and terms reflect this independent developer identity.
+> **Project Identity**: **Muffin Pro** (UI wordmark: **Muffin** + emerald bolt `ProBadge.tsx`) is an independently developed personal software application created by **Rahul Gouri**, hosted at `https://muffin-pro.netlify.app`. It is an independent developer project, NOT an enterprise or corporate organization. All documentation, privacy policies, and terms reflect this independent developer identity.
 
 ---
 

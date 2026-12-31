@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#FAF5EF">
-  <title>Technical Guide - Muffin PWA</title>
-  <meta name="description" content="Architecture, API contracts, auth model, metrics engine, and extensibility notes for Muffin — for software engineers and architects.">
+  <title>Technical Guide - Muffin Pro</title>
+  <meta name="description" content="Architecture, Supabase Postgres schema, RLS policies, atomic RPCs, .xlsx/CSV import, metrics engine, and Android APK guide for Muffin Pro.">
   <link rel="icon" type="image/svg+xml" href="/icons/muffin-icon.svg">
   <link rel="apple-touch-icon" href="/icons/muffin-icon.svg">
   <script src="/muffin-theme.js"></script>
@@ -581,1159 +581,361 @@
   <header>
     <h1>
       <svg class="muffin-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 10.5c0-1.2.7-2.3 1.8-2.8.4-1.6 1.9-2.7 3.7-2.7s3.3 1.1 3.7 2.7c1.1.5 1.8 1.6 1.8 2.8 0 .4-.1.8-.2 1.1H6.7c-.1-.3-.2-.7-.2-1.1Z" fill="currentColor" opacity="0.92"/><circle cx="9.2" cy="9.2" r="0.7" fill="var(--card)"/><circle cx="12" cy="8.4" r="0.65" fill="var(--card)"/><circle cx="14.6" cy="9.4" r="0.55" fill="var(--card)"/><path d="M7 11.8h10l-.9 6.2a2.2 2.2 0 0 1-2.2 1.8H10.1a2.2 2.2 0 0 1-2.2-1.8L7 11.8Z" fill="currentColor"/><path d="M8.4 14.2h7.2M8.7 16.4h6.6" stroke="var(--card)" stroke-width="1.1" stroke-linecap="round" opacity="0.35"/></svg>
-      Muffin — Technical Guide
+      Muffin Pro â€” Technical Guide
     </h1>
     <div class="header-links">
       <a href="/guide.html">User Guide</a>
       <a href="/privacy.html">Privacy</a>
       <a href="/terms.html">Terms</a>
-      <a href="/">Open App →</a>
+      <a href="/">Open App â†’</a>
     </div>
   </header>
 
   <div class="container">
     <div class="hero-banner">
-      <h2>System Architecture &amp; Engineering Spec</h2>
+      <h2>System Architecture &amp; Engineering Spec (Supabase v2)</h2>
       <p>
-        Deep-dive reference for software engineers and architects: trust boundaries, OAuth session model,
-        serverless API contracts, client metrics engine, data residency, and extension points.
-        Source of truth remains the repo — this page is the interactive companion to README §3.
+        Engineering reference for Muffin Pro: direct Supabase Postgres + Auth + Row Level Security (RLS),
+        atomic SQL RPCs, zero-dependency <code>.xlsx</code>/CSV/JSON import &amp; export, client-side metrics engine,
+        navigation structure, and Capacitor Android packaging.
       </p>
-      <span class="audience-pill">Audience: Developer · Engineer · Architect</span>
+      <span class="audience-pill">Independent Developer Project Â· Rahul Gouri Â· Supabase v2</span>
     </div>
 
     <div class="nav-tabs" role="tablist">
-      <button class="tab-btn active" role="tab" data-tab="overview" onclick="showTab(event, 'overview')">Overview</button>
-      <button class="tab-btn" role="tab" data-tab="arch" onclick="showTab(event, 'arch')">Architecture</button>
-      <button class="tab-btn" role="tab" data-tab="api" onclick="showTab(event, 'api')">API Surface</button>
-      <button class="tab-btn" role="tab" data-tab="domain" onclick="showTab(event, 'domain')">Domain</button>
-      <button class="tab-btn" role="tab" data-tab="security" onclick="showTab(event, 'security')">Security</button>
-      <button class="tab-btn" role="tab" data-tab="metrics" onclick="showTab(event, 'metrics')">Metrics Lab</button>
-      <button class="tab-btn" role="tab" data-tab="frontend" onclick="showTab(event, 'frontend')">Frontend</button>
-      <button class="tab-btn" role="tab" data-tab="ops" onclick="showTab(event, 'ops')">Ops &amp; Extend</button>
+      <button type="button" class="tab-btn active" role="tab" data-tab="overview" onclick="showTab(event, 'overview')">Overview</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="arch" onclick="showTab(event, 'arch')">Architecture</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="api" onclick="showTab(event, 'api')">API &amp; RPCs</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="domain" onclick="showTab(event, 'domain')">Schema &amp; Import</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="security" onclick="showTab(event, 'security')">Security &amp; RLS</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="metrics" onclick="showTab(event, 'metrics')">Metrics</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="frontend" onclick="showTab(event, 'frontend')">Frontend</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="ops" onclick="showTab(event, 'ops')">Ops &amp; APK</button>
     </div>
 
     <!-- ========== OVERVIEW ========== -->
     <div id="overview" class="tab-content active" role="tabpanel">
-      <div class="callout" style="margin-bottom:18px;border-left:4px solid var(--primary);padding:12px 16px;background:rgba(var(--primary-rgb),0.08);border-radius:12px;">
-        <strong>Architecture Update (December 2026 — Supabase v2):</strong> Muffin has migrated from Google Sheets + Netlify Blobs + Netlify Functions to <strong>Supabase Postgres + Supabase Auth + Row Level Security (RLS)</strong>.
-        Data lives in 4 tables (<code>profiles</code>, <code>transactions</code>, <code>recipe_investments</code>, <code>recurring_rules</code>) with atomic <code>SECURITY INVOKER</code> RPCs (<code>save_transaction_atomic</code>, <code>replace_recipe_config</code>, <code>replace_recurring_rules</code>), and a zero-dependency browser <code>.xlsx</code>/CSV/JSON importer in <code>src/domain/xlsxReader.ts</code> &amp; <code>src/domain/csvBackup.ts</code>. Navigation is <strong>Home · Insights · + · Planner · Ledger</strong>, with <strong>Settings</strong> inside the header Profile menu. Sections below describing the legacy Netlify/Sheets flow are retained for historical reference; see <code>README.md</code> and <code>developer.md</code> for the current setup.
-      </div>
       <h3 class="section-title">System Context</h3>
       <p class="lede">
-        Muffin is a personal-finance Progressive Web App that treats a user’s Google Sheet as the
-        system of record. A thin Netlify Functions BFF proxies the Sheets API so OAuth secrets never
-        reach the browser; all KPI math runs client-side in a pure TypeScript module.
+        Muffin Pro is a personal-finance Progressive Web App (with Capacitor Android packaging) powered directly by
+        <strong>Supabase Postgres</strong> and <strong>Supabase Auth</strong>. As of December 2026 it replaced the
+        legacy Google Sheets + Netlify Blobs + Netlify Functions stack, removing sensitive Drive scopes and making
+        every multi-row write atomic inside Postgres.
       </p>
 
       <div class="grid-2">
         <div class="card">
-          <span class="badge info">Architectural style</span>
-          <h4>BFF + Spreadsheet-as-DB</h4>
+          <span class="badge info">Architectural Style</span>
+          <h4>Direct Client + RLS</h4>
           <p>
-            Browser SPA → same-origin serverless functions → Google Sheets API.
-            Per-user metadata (sheet link, tour flag) lives in Netlify Blobs.
-            Recipe opening balances &amp; investment baselines live in the user's Google Sheet <code>Recipe</code> tab.
-            No traditional app database for transactions or financial values.
+            React SPA (and Android WebView) communicates directly with Supabase using the public
+            <strong>publishable key</strong> (<code>VITE_SUPABASE_PUBLISHABLE_KEY</code>). Every table enforces
+            Postgres Row Level Security (<code>(select auth.uid()) = user_id</code>).
           </p>
         </div>
         <div class="card">
-          <span class="badge ok">Trust model</span>
-          <h4>User-owned data plane</h4>
+          <span class="badge ok">Identity &amp; Branding</span>
+          <h4>Muffin Pro</h4>
           <p>
-            Each Google account authenticates itself; sheet access is scoped to that user’s
-            linked workbook. Financial rows and recipe values never leave Google’s sheet + the request path through
-            your Netlify function.
+            Installed app name (PWA manifest, Android launcher, HTML title) is <strong>Muffin Pro</strong>.
+            Inside the UI, the wordmark renders <strong>Muffin</strong> alongside the emerald bolt
+            <code>&lt;ProBadge /&gt;</code> component (<code>src/components/ui/ProBadge.tsx</code>).
           </p>
-        </div>
-        <div class="card">
-          <span class="badge warn">Non-goals</span>
-          <h4>Not a bank aggregator</h4>
-          <ul>
-            <li>No Plaid / open-banking feeds</li>
-            <li>No multi-tenant shared ledgers</li>
-            <li>No server-side metrics persistence</li>
-            <li>Planner rows are browser-local only</li>
-          </ul>
-        </div>
-        <div class="card">
-          <span class="badge">Key invariants</span>
-          <h4>Contract the UI depends on</h4>
-          <ul>
-            <li>Five fixed sheet tabs: <code>Income</code>, <code>Expense</code>, <code>Investment</code>, <code>Recipe</code>, <code>Rules</code></li>
-            <li>Transaction type = tab membership (not a column)</li>
-            <li>PF rows are display-only carve-outs from net worth</li>
-            <li>Recipe balances (in <code>Recipe</code> tab) seed opening liquid + initial investments; <code>Rules</code> tab isolates recurring rules</li>
-          </ul>
         </div>
       </div>
 
-      <hr class="h-divider">
-
-      <h3 class="section-title" style="font-size:1.05rem;">Technology stack</h3>
-      <div class="table-wrapper">
+      <h3 class="section-title" style="margin-top:20px;">Tech Stack</h3>
+      <div class="table-wrap">
         <table>
-          <thead>
-            <tr><th>Layer</th><th>Technology</th><th>Role</th></tr>
-          </thead>
+          <thead><tr><th>Layer</th><th>Technology</th><th>Notes</th></tr></thead>
           <tbody>
-            <tr><td>UI</td><td>React 19 + TypeScript</td><td>Component tree, typed domain model, client state</td></tr>
-            <tr><td>Build</td><td>Vite 6 + <code>tsc -b</code></td><td>HMR, production bundle, project references</td></tr>
-            <tr><td>Styling</td><td>Tailwind 3 + CSS tokens</td><td>Eight muffin themes via <code>data-theme</code></td></tr>
-            <tr><td>Typography</td><td>Outfit (display) + Plus Jakarta Sans (body)</td><td>Default "Muffin" font pair; 7 switchable display fonts via <code>useFont</code></td></tr>
-            <tr><td>Motion</td><td>Framer Motion</td><td>Springs, layout pill, portaled sheet enter/exit</td></tr>
-            <tr><td>PWA</td><td>vite-plugin-pwa + Workbox</td><td>Static manifest (PNG any/maskable), SW precache, autoUpdate, themed status bar</td></tr>
-            <tr><td>BFF</td><td>Netlify Functions</td><td>Auth, sheet link/create, CRUD proxy, recipe, tour</td></tr>
-            <tr><td>Sheets</td><td>google-spreadsheet + google-auth-library</td><td>OAuth2Client + workbook row I/O</td></tr>
-            <tr><td>User store</td><td>Netlify Blobs (<code>muffin-users</code>)</td><td>spreadsheetId, tourCompletedAt (Recipe in Google Sheet)</td></tr>
-            <tr><td>Hosting</td><td>Netlify CDN</td><td><code>dist</code> + functions + SPA redirects</td></tr>
+            <tr><td>UI</td><td>React 19 + TypeScript 5.7</td><td>Vite 6, Tailwind CSS 3, Framer Motion, Lucide Icons</td></tr>
+            <tr><td>Database</td><td>Supabase Postgres (<code>ap-south-1</code>)</td><td>4 RLS-protected tables + 3 atomic <code>SECURITY INVOKER</code> RPCs</td></tr>
+            <tr><td>Auth</td><td>Supabase Auth (Google OAuth)</td><td>Basic <code>openid email profile</code> only â€” no Drive/Sheets scopes</td></tr>
+            <tr><td>Client SDK</td><td><code>@supabase/supabase-js</code> (pinned)</td><td>Auto-refreshing sessions, paginated fetches (1,000 rows/page)</td></tr>
+            <tr><td>Import / Export</td><td>Zero-dependency browser parser</td><td><code>xlsxReader.ts</code> (lazy 3.9 kB chunk) + <code>csvBackup.ts</code></td></tr>
+            <tr><td>PWA &amp; Mobile</td><td>Workbox (<code>vite-plugin-pwa</code>) + Capacitor 8</td><td><code>muffin-pro.netlify.app</code> WebView + native Share/Filesystem</td></tr>
+            <tr><td>Hosting</td><td>Netlify (static SPA)</td><td>Builds <code>dist/</code> via <code>npm run build</code>; no serverless functions</td></tr>
           </tbody>
         </table>
-      </div>
-
-      <div class="callout">
-        <strong>Runtime vs build-time:</strong> Antigravity, Cursor, Copilot, Playwright, and pptxgenjs
-        are development / showcase tooling only. Production needs Node (build), Netlify, and a browser.
       </div>
     </div>
 
     <!-- ========== ARCHITECTURE ========== -->
     <div id="arch" class="tab-content" role="tabpanel">
-      <h3 class="section-title">Runtime Architecture</h3>
-      <p class="lede">
-        Click a layer to inspect its responsibilities and failure modes. Then step through a
-        read → mutate → refresh sequence the way a request actually travels.
-      </p>
+      <h3 class="section-title">Layered Architecture</h3>
+      <p class="lede">Static SPA hosted on Netlify; auth, persistence, and atomic business transactions execute in Supabase.</p>
 
-      <div class="arch-layers" id="archLayers">
-        <button type="button" class="arch-layer active" data-layer="spa" onclick="selectLayer(this)">
-          <div class="layer-name">1 · React SPA (Browser)</div>
-          <div class="layer-tech">src/App.tsx · src/api/client.ts · src/domain/metrics.ts · shared/</div>
-        </button>
-        <button type="button" class="arch-layer" data-layer="edge" onclick="selectLayer(this)">
-          <div class="layer-name">2 · Netlify Edge / CDN</div>
-          <div class="layer-tech">dist assets · SPA /* → index.html · SW precache</div>
-        </button>
-        <button type="button" class="arch-layer" data-layer="fn" onclick="selectLayer(this)">
-          <div class="layer-name">3 · Netlify Functions (BFF)</div>
-          <div class="layer-tech">auth-* · sheet-* · transactions · recipe · tour-complete</div>
-        </button>
-        <button type="button" class="arch-layer" data-layer="session" onclick="selectLayer(this)">
-          <div class="layer-name">4 · Session + User Store</div>
-          <div class="layer-tech">muffin_session cookie · Blobs muffin-users · AES-256-GCM</div>
-        </button>
-        <button type="button" class="arch-layer" data-layer="sheets" onclick="selectLayer(this)">
-          <div class="layer-name">5 · Google Sheets API</div>
-          <div class="layer-tech">OAuth2Client refresh → access · Income/Expense/Investment</div>
-        </button>
-      </div>
-      <div class="arch-detail" id="archDetail"></div>
-
-      <hr class="h-divider">
-
-      <h3 class="section-title" style="font-size:1.05rem;">Interactive request flow</h3>
-      <p class="lede" style="margin-bottom:0;">
-        Walk the happy path for loading the dashboard and mutating a row.
-      </p>
-
-      <div class="flow-controls">
-        <button type="button" onclick="flowPrev()">← Prev</button>
-        <button type="button" class="primary" onclick="flowNext()">Next →</button>
-        <button type="button" onclick="flowPlay()">Auto-play</button>
-        <span class="flow-step-label" id="flowStepLabel">Step 1 / 8</span>
-      </div>
-      <div class="flow-track" id="flowTrack" aria-hidden="true"></div>
-      <div class="flow-panel" id="flowPanel"></div>
-
-      <div class="accordion" style="margin-top:16px;" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Why the proxy exists (design rationale)</span>
-          <span class="chev">▼</span>
+      <div class="stack-diagram">
+        <div class="layer">
+          <div class="layer-name">1 Â· Client UI &amp; Navigation</div>
+          <div class="layer-tech">Home Â· Insights Â· (+) Â· Planner Â· Ledger Â· Profile â†’ Settings</div>
         </div>
-        <div class="accordion-content">
-          <ul style="margin:0; padding-left:1.1rem;">
-            <li>Browser only calls same-origin <code>/.netlify/functions/*</code> — no CORS to Google.</li>
-            <li><code>GOOGLE_CLIENT_ID</code> / <code>GOOGLE_CLIENT_SECRET</code> stay in Netlify / local env.</li>
-            <li>Refresh tokens live in an encrypted httpOnly cookie, never in <code>localStorage</code> or JS bundles.</li>
-            <li>Sheet ID + Recipe + tour completion are keyed by Google <code>sub</code> in Blobs — portable across devices.</li>
-            <li>Read and write share one transactions surface so optimistic-UI refresh stays simple.</li>
-          </ul>
+        <div class="layer">
+          <div class="layer-name">2 Â· Domain &amp; Pure Engines</div>
+          <div class="layer-tech">metrics.ts Â· providentFund.ts Â· recurring.ts Â· evaluateAmount.ts Â· csvBackup.ts Â· xlsxReader.ts</div>
+        </div>
+        <div class="layer">
+          <div class="layer-name">3 Â· API &amp; Hooks Layer</div>
+          <div class="layer-tech">src/lib/supabase.ts Â· src/api/client.ts Â· useAuthSession Â· useTransactions Â· useRecipeConfig</div>
+        </div>
+        <div class="layer">
+          <div class="layer-name">4 Â· Supabase Auth &amp; PostgREST</div>
+          <div class="layer-tech">Google OAuth (basic profile) Â· JWT Â· Publishable key Â· NetworkOnly Workbox rule</div>
+        </div>
+        <div class="layer">
+          <div class="layer-name">5 Â· Postgres + RLS + RPCs</div>
+          <div class="layer-tech">profiles Â· transactions Â· recipe_investments Â· recurring_rules Â· atomic SECURITY INVOKER RPCs</div>
         </div>
       </div>
 
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Repository layout (hot paths)</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-<pre><span class="c">// Primary touch points when extending the system</span>
-src/
-  App.tsx                 <span class="c"># thin shell: tabs + modal host</span>
-  hooks/                  <span class="c"># useAuthSession, useSheetTransactions, usePlannerStore, useAppModals</span>
-  features/               <span class="c"># auth, home, ledger, planner, monthly, settings</span>
-  components/ui/          <span class="c"># SoftButton, FloatingNav, ConfirmModal, LoadingScreen, MuffinIcon</span>
-  api/client.ts           <span class="c"># typed client → functions</span>
-  domain/                 <span class="c"># metrics, PF, evaluateAmount, UI types</span>
-shared/                   <span class="c"># tabs, recipe sanitize, dates, Transaction DTO</span>
-netlify/
-  functions/              <span class="c"># TypeScript HTTP entrypoints</span>
-  lib/
-    handler.ts            <span class="c"># withSession wrapper</span>
-    session.ts            <span class="c"># AES-GCM cookie seal/unseal</span>
-    userStore.ts          <span class="c"># Blobs + local FS fallback</span>
-    googleAuth.ts         <span class="c"># OAuth2Client from refresh token</span>
-    sheetBootstrap.ts     <span class="c"># create workbook / assert tabs</span>
-</pre>
-        </div>
-      </div>
+      <h3 class="section-title" style="margin-top:20px;">Repository Layout</h3>
+      <pre class="tree">src/
+  lib/supabase.ts                <span class="c"># Supabase client + isSupabaseConfigured guard</span>
+  api/client.ts                  <span class="c"># Auth, paginated CRUD, atomic RPCs, backup import</span>
+  domain/
+    metrics.ts                   <span class="c"># Net worth, savings %, monthly KPIs, breakup</span>
+    providentFund.ts             <span class="c"># PF/EPF/PPF exclusion helper</span>
+    recurring.ts                 <span class="c"># Month-end clamping, due/upcoming/expired logic</span>
+    evaluateAmount.ts            <span class="c"># Safe BODMAS + percent evaluator</span>
+    csvBackup.ts                 <span class="c"># RFC 4180 CSV + JSON + tab merger</span>
+    xlsxReader.ts                <span class="c"># Zero-dep ZIP + DecompressionStream .xlsx parser</span>
+  hooks/                         <span class="c"># useAuthSession, useTransactions, useRecipeConfig, usePlannerStore, useAppModals</span>
+  components/ui/ProBadge.tsx     <span class="c"># Supabase-styled emerald bolt PRO badge</span>
+  features/
+    auth/SignInScreen.tsx
+    home/ insights/ planner/ ledger/
+    settings/
+      HeaderMenu.tsx             <span class="c"># Profile avatar dropdown (Settings, Mask, Logout)</span>
+      SettingsView.tsx           <span class="c"># Themes, fonts, Recipe, Rules, Backup, Guides</span>
+      BackupModal.tsx            <span class="c"># .xlsx / .csv / .json import preview &amp; export</span>
+shared/                          <span class="c"># Shared types, dates.ts, recipe.ts, sheets.ts</span>
+supabase/migrations/             <span class="c"># 20261231_init_muffin_schema.sql</span>
+templates/                       <span class="c"># Sample Google Sheets-compatible CSV templates</span>
+public/                          <span class="c"># guide.html, technical-guide.html, privacy.html, terms.html</span></pre>
     </div>
 
-    <!-- ========== API ========== -->
+    <!-- ========== API & RPCS ========== -->
     <div id="api" class="tab-content" role="tabpanel">
-      <h3 class="section-title">API Surface</h3>
-      <p class="lede">
-        All routes are same-origin Netlify Functions. Client wrappers live in <code>src/api/client.ts</code>
-        and always send <code>credentials: 'include'</code>. Expand an endpoint for method, body, and error codes.
-      </p>
-
-      <div class="accordion open" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Auth bootstrap</span>
-          <span class="meta">auth-start · auth-callback · auth-me · auth-logout</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          <div class="table-wrapper">
-            <table>
-              <thead><tr><th>Endpoint</th><th>Method</th><th>Contract</th></tr></thead>
-              <tbody>
-                <tr>
-                  <td><code>/.netlify/functions/auth-start</code></td>
-                  <td>GET (redirect)</td>
-                  <td>Starts Google OAuth; browser navigates here via <code>AUTH_START_URL</code>.</td>
-                </tr>
-                <tr>
-                  <td><code>/.netlify/functions/auth-callback</code></td>
-                  <td>GET</td>
-                  <td>Exchanges code → tokens; sets <code>muffin_session</code>; redirects to app with short error codes on failure.</td>
-                </tr>
-                <tr>
-                  <td><code>/.netlify/functions/auth-me</code></td>
-                  <td>GET</td>
-                  <td>Returns <code>AuthMeResponse</code> or 401. Hydrates user, sheet link, recipe, <code>showTour</code>.</td>
-                </tr>
-                <tr>
-                  <td><code>/.netlify/functions/auth-logout</code></td>
-                  <td>POST</td>
-                  <td>Clears session cookie.</td>
-                </tr>
-                <tr>
-                  <td><code>/.netlify/functions/health</code></td>
-                  <td>GET</td>
-                  <td>Session health probe used by the SPA.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-<pre><span class="c">// AuthMeResponse (src/api/client.ts)</span>
-{
-  <span class="k">user</span>: { sub, email, name, picture },
-  spreadsheetId: string | null,
-  spreadsheetTitle: string | null,
-  needsSheet: boolean,
-  recipe: { openingBalance, investments[] } | null,
-  showTour: boolean
-}</pre>
-        </div>
-      </div>
-
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Sheet onboarding</span>
-          <span class="meta">sheet-link · sheet-create · sheet-unlink</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          <ul style="margin:0 0 10px; padding-left:1.1rem;">
-            <li><code>POST sheet-link</code> — body <code>{ spreadsheetId }</code> (raw ID or Sheets URL). Validates access, persists to Blobs. Auto-provisions <code>Rules</code> and <code>Recipe</code> tabs if missing.</li>
-            <li><code>POST sheet-create</code> — body optional <code>{ title }</code> (default <code>Muffin Finances</code>); creates a workbook with the five required tabs / headers (Income, Expense, Investment, Recipe, Rules), then links it. Idempotent if a sheet is already linked.</li>
-            <li><code>POST sheet-unlink</code> — clears <code>spreadsheetId</code> on the user record (does not delete the Google Sheet).</li>
-          </ul>
-          <p>Missing sheet yields client <code>NeedsSheetError</code> (<code>code: 'needsSheet'</code>) so the SPA can show onboarding.</p>
-        </div>
-      </div>
-
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Transactions CRUD</span>
-          <span class="meta">GET · POST · PUT · DELETE /transactions</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          <p style="margin-top:0;">Implements the ledger. Auth via session; spreadsheet from Blobs; OAuth refresh → Sheets.</p>
-          <div class="table-wrapper">
-            <table>
-              <thead><tr><th>Method</th><th>Body</th><th>Behavior</th></tr></thead>
-              <tbody>
-                <tr>
-                  <td>GET</td>
-                  <td>—</td>
-                  <td>Reads all rows from transaction tabs → <code>Transaction[]</code>. <code>Cache-Control: no-store</code>.</td>
-                </tr>
-                <tr>
-                  <td>POST</td>
-                  <td><code>{ tabName, rowData }</code></td>
-                  <td>Appends a row on the named tab.</td>
-                </tr>
-                <tr>
-                  <td>PUT</td>
-                  <td><code>{ tabName, rowIndex, rowData, expectedRow?, rowId? }</code></td>
-                  <td>Updates row; optional optimistic concurrency via <code>expectedRow</code>.</td>
-                </tr>
-                <tr>
-                  <td>DELETE</td>
-                  <td><code>{ tabName, rowIndex, expectedRow?, rowId? }</code></td>
-                  <td>Deletes row; same optional guard.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-<pre><span class="c">// SheetRowData keys match sheet headers</span>
-{
-  Date: "2026-08-10",
-  Category: "Groceries",
-  Amount: 3500,
-  Comment: "Supermarket",
-  "Investment Type": "Mutual Fund"  <span class="c">// Investment tab only</span>
-}</pre>
-          <p><strong>Typical status codes:</strong> 401 unauthenticated · 400 missing tab / needsSheet · 404 missing row · 200/204 success.</p>
-        </div>
-      </div>
-
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Recipe &amp; tour</span>
-          <span class="meta">recipe · tour-complete</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          <ul style="margin:0; padding-left:1.1rem;">
-            <li><code>GET /recipe</code> · <code>PUT /recipe</code> with <code>{ recipe: { openingBalance, investments[], recurringRules[] } }</code> — starting balances are persisted in your Google Sheet <code>Recipe</code> tab, while recurring rules &amp; SIPs are stored in the dedicated <code>Rules</code> tab. SPA caches <code>muffinRecipe</code> in localStorage. Primary hydrate path is <code>auth-me.recipe</code> via <code>hydrateRecipeConfig</code>; the client saves with <code>saveRecipe</code> (PUT).</li>
-            <li><code>POST /tour-complete</code> — sets <code>tourCompletedAt</code> so returning users skip the first-run tour.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="callout">
-        <strong>Client error taxonomy:</strong> <code>AuthRequiredError</code> (401 / <code>unauthenticated</code>) vs
-        <code>NeedsSheetError</code> (<code>needsSheet</code>) vs generic <code>Error</code> with server message.
-        Prefer branching on these in UI rather than string-matching messages.
-      </div>
-    </div>
-
-    <!-- ========== DOMAIN ========== -->
-    <div id="domain" class="tab-content" role="tabpanel">
-      <h3 class="section-title">Domain Model &amp; Data Residency</h3>
-      <p class="lede">
-        Core types live in <code>src/domain/types.ts + shared/</code>. Transaction <em>type</em> is derived from sheet tab —
-        never stored as a user-editable column.
-      </p>
-
-      <div class="grid-2">
-        <div class="card">
-          <h4>Transaction</h4>
-<pre style="margin-top:8px;">{
-id: string
-date: YYYY-MM-DD
-category: string
-type: income|expense|investment
-amount: number
-comment: string
-investmentType?: string
-tabName?: SheetTabName
-rowIndex?: number
-rowId?: string</pre>
-          <p style="margin-top:8px;"><code>tabName</code> / <code>rowIndex</code> / optional stable <code>rowId</code> are sheet-backed write handles. Planner entries omit them.</p>
-        </div>
-        <div class="card">
-          <h4>FinancialMetrics (subset)</h4>
-<pre style="margin-top:8px;">{
-netWorth, liquidBalance,
-investmentBalance,
-providentFundBalance,
-currentMonth*,
-growthSinceStart*,
-avgMonthlySavings,
-monthsTracked,
-investmentBreakup: Record&lt;string, number&gt;</pre>
-          <p style="margin-top:8px;">Built by <code>buildFinancialMetrics(transactions)</code> — pure, no I/O.</p>
-        </div>
-      </div>
-
-      <h4 style="margin:18px 0 6px; color:var(--primary); font-size:0.95rem;">Sheet schema</h4>
-      <div class="table-wrapper">
+      <h3 class="section-title">Client API Surface (<code>src/api/client.ts</code>)</h3>
+      <div class="table-wrap">
         <table>
-          <thead>
-            <tr><th>Tab</th><th>Required columns</th><th>Maps to <code>type</code></th></tr>
-          </thead>
+          <thead><tr><th>Function</th><th>Backend Call</th><th>Purpose</th></tr></thead>
           <tbody>
-            <tr><td><code>Income</code></td><td>Date, Category, Amount, Comment</td><td><code>income</code></td></tr>
-            <tr><td><code>Expense</code></td><td>Date, Category, Amount, Comment</td><td><code>expense</code></td></tr>
-            <tr><td><code>Investment</code></td><td>+ Investment Type</td><td><code>investment</code></td></tr>
+            <tr><td><code>signInWithGoogle()</code></td><td><code>auth.signInWithOAuth('google')</code></td><td>Redirects to Google via Supabase Auth; returns to <code>window.location.origin</code></td></tr>
+            <tr><td><code>getMe()</code></td><td><code>auth.getUser()</code> + parallel selects</td><td>Loads <code>profiles</code> (lazy upsert fallback), <code>recipe_investments</code>, <code>recurring_rules</code></td></tr>
+            <tr><td><code>getTransactions()</code></td><td><code>from('transactions').range(...)</code></td><td>Paginates in 1,000-row batches so accounts &gt;1k rows are never truncated</td></tr>
+            <tr><td><code>saveTransactionAtomic(input)</code></td><td><code>rpc('save_transaction_atomic')</code></td><td>Atomic insert/update, type change, Allowance-Self deduction &amp; linked P/L</td></tr>
+            <tr><td><code>createTransaction(input)</code></td><td><code>from('transactions').insert()</code></td><td>Single-row insert (used by recurring logging &amp; undo-delete restore)</td></tr>
+            <tr><td><code>deleteTransaction(id)</code></td><td><code>from('transactions').delete()</code></td><td>Deletes row by UUID; child P/L FK uses <code>ON DELETE SET NULL</code></td></tr>
+            <tr><td><code>saveRecipe(recipe)</code></td><td><code>rpc('replace_recipe_config')</code></td><td>Atomically updates <code>opening_balance</code> and replaces <code>recipe_investments</code></td></tr>
+            <tr><td><code>upsertRecurringRule(rule)</code></td><td><code>recurring_rules</code> insert/update</td><td>Per-row CRUD (avoids rewriting all rules on edit)</td></tr>
+            <tr><td><code>markRecurringRulesLogged(ids, m)</code></td><td><code>recurring_rules</code> batch update</td><td>Updates <code>last_logged_month</code> after logging due rules</td></tr>
+            <tr><td><code>importBackupBundle(bundle)</code></td><td>Lookup + chunked insert/update + RPCs</td><td>Idempotent via <code>legacy_row_id</code> map; reconnects <code>mfn_pl_*</code> P/L links</td></tr>
           </tbody>
         </table>
       </div>
 
-      <div class="accordion" style="margin-top:14px;" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Provident Fund carve-out</span>
-          <span class="meta">src/domain/providentFund.ts</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          <p style="margin-top:0;">
-            An investment row is PF when <code>investmentType</code> or <code>category</code> matches
-            <code>pf</code> / <code>epf</code> / <code>ppf</code> (exact) or contains “provident fund”
-            (case-insensitive). Those rows:
-          </p>
-          <ul style="padding-left:1.1rem;">
-            <li>Still appear in Ledger</li>
-            <li>Are <strong>excluded</strong> from net worth, liquid, investment totals, breakup pie, monthly investment, planner investment</li>
-            <li>Surface only as <code>providentFundBalance</code> on Home → More Details</li>
-          </ul>
-          <p>Use <code>isCountedInvestment</code> anywhere you aggregate “real” investments.</p>
-        </div>
-      </div>
-
-      <h4 style="margin:18px 0 6px; color:var(--primary); font-size:0.95rem;">Where data lives</h4>
-      <div class="residency">
-        <div class="residency-row">
-          <div class="what">Transactions</div>
-          <div class="where">Google Sheet tabs</div>
-          <div class="scope"><span class="badge ok">Source of truth</span></div>
-        </div>
-        <div class="residency-row">
-          <div class="what">OAuth app secrets</div>
-          <div class="where">Netlify / .env (never client)</div>
-          <div class="scope"><span class="badge danger">Server only</span></div>
-        </div>
-        <div class="residency-row">
-          <div class="what">Refresh token</div>
-          <div class="where">httpOnly muffin_session (AES-256-GCM)</div>
-          <div class="scope"><span class="badge danger">Server + cookie</span></div>
-        </div>
-        <div class="residency-row">
-          <div class="what">Sheet link + Recipe + tour</div>
-          <div class="where">Blobs store muffin-users[sub]</div>
-          <div class="scope"><span class="badge info">Cross-device</span></div>
-        </div>
-        <div class="residency-row">
-          <div class="what">Recipe cache / theme / mask / planner</div>
-          <div class="where">localStorage keys muffinRecipe, muffinTheme, valuesMasked, plannerTransactions</div>
-          <div class="scope"><span class="badge warn">Device-local</span></div>
-        </div>
-      </div>
-
-      <div class="callout">
-        <strong>Date parsing note:</strong> <code>transactions.ts</code> accepts ISO, Sheets serial numbers,
-        month-name text, and slash dates (defaults ambiguous numeric to DD/MM/YYYY). Normalized output is always ISO <code>YYYY-MM-DD</code>.
-      </div>
-    </div>
-
-    <!-- ========== SECURITY ========== -->
-    <div id="security" class="tab-content" role="tabpanel">
-      <h3 class="section-title">Auth, Session &amp; Security Model</h3>
-      <p class="lede">
-        Google OAuth 2.0 with offline access; refresh token sealed into a 30-day cookie.
-        Click through the auth sequence, then review crypto and privacy constraints.
-      </p>
-
-      <div class="flow-controls">
-        <button type="button" onclick="authPrev()">← Prev</button>
-        <button type="button" class="primary" onclick="authNext()">Next →</button>
-        <span class="flow-step-label" id="authStepLabel">Step 1 / 6</span>
-      </div>
-      <div class="flow-track" id="authTrack"></div>
-      <div class="flow-panel" id="authPanel"></div>
-
-      <hr class="h-divider">
-
+      <h3 class="section-title" style="margin-top:20px;">Postgres RPC Functions</h3>
       <div class="grid-2">
         <div class="card">
-          <span class="badge danger">Crypto</span>
-          <h4>Session cookie seal</h4>
-          <ul>
-            <li>Cookie name: <code>muffin_session</code></li>
-            <li>AES-256-GCM; key = SHA-256(<code>SESSION_SECRET</code>)</li>
-            <li>Payload: <code>sub</code>, profile fields, <code>refreshToken</code>, <code>exp</code></li>
-            <li>TTL: 30 days; Secure flag when redirect URI is non-localhost</li>
-            <li>Impl: <code>netlify/lib/session.ts</code></li>
-          </ul>
+          <h4><code>save_transaction_atomic(...)</code></h4>
+          <p><code>SECURITY INVOKER</code> Â· <code>search_path = ''</code>. Handles inserts/updates (including changing <code>type</code>), locks &amp; deducts monthly <em>Allowance - Self</em> rows (<code>allowanceself</code>, <code>allowance</code>, <code>selfallowance</code>), and creates/updates/flips/deletes linked Redemption P/L rows atomically.</p>
         </div>
         <div class="card">
-          <span class="badge warn">Hardening</span>
-          <h4>Operational controls</h4>
-          <ul>
-            <li>Function responses: <code>Cache-Control: no-store</code></li>
-            <li>Auth errors use short codes (clean address bar)</li>
-            <li>SPA strips leftover OAuth query params on load</li>
-            <li><code>.gitignore</code> excludes <code>.env</code> (keeps <code>.env.example</code>)</li>
-            <li><code>SECRETS_SCAN_OMIT_KEYS=GOOGLE_REDIRECT_URI</code> (public by design)</li>
-          </ul>
+          <h4><code>replace_recipe_config(bal, invs)</code></h4>
+          <p><code>SECURITY INVOKER</code> Â· Upserts <code>profiles.opening_balance</code> and replaces <code>recipe_investments</code> in a single transaction, eliminating the old Sheets <code>clearRows()</code> + <code>addRows()</code> data-loss risk.</p>
         </div>
-      </div>
-
-      <div class="accordion" style="margin-top:14px;" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Threat notes for architects</span>
-          <span class="chev">▼</span>
+        <div class="card">
+          <h4><code>replace_recurring_rules(rules)</code></h4>
+          <p><code>SECURITY INVOKER</code> Â· Cleanly replaces the authenticated user's <code>recurring_rules</code> during full workbook/CSV/JSON imports.</p>
         </div>
-        <div class="accordion-content">
-          <ul style="margin:0; padding-left:1.1rem;">
-            <li><strong>XSS → cookie theft:</strong> httpOnly mitigates JS reads; still treat XSS as critical because same-origin fetch with credentials works from injected scripts. CSP would be a natural next control.</li>
-            <li><strong>SESSION_SECRET rotation:</strong> invalidates all sessions immediately — plan a coordinated redeploy.</li>
-            <li><strong>Blobs keying:</strong> records keyed by Google <code>sub</code>; unlink sheet does not wipe Recipe unless you clear the record.</li>
-            <li><strong>Local Blobs fallback:</strong> unlinked <code>netlify dev</code> writes to <code>.netlify/muffin-users/</code> on disk — fine for solo dev, not a multi-machine store.</li>
-            <li><strong>Limited Use:</strong> Privacy/Terms pages assert Google API Services User Data Policy Limited Use compliance.</li>
-          </ul>
+        <div class="card">
+          <h4><code>private.handle_new_user()</code></h4>
+          <p>Trigger on <code>auth.users</code> (private schema, <code>EXECUTE</code> revoked from <code>anon</code>/<code>authenticated</code>/<code>public</code>) that auto-creates each user's <code>profiles</code> row.</p>
         </div>
       </div>
     </div>
 
-    <!-- ========== METRICS LAB ========== -->
-    <div id="metrics" class="tab-content" role="tabpanel">
-      <h3 class="section-title">Metrics Engine Lab</h3>
-      <p class="lede">
-        Live recreation of <code>buildFinancialMetrics</code> formulas. Adjust Recipe seeds and lifetime
-        sums — PF is excluded from counted investment, exactly as in <code>providentFund.ts</code>.
-      </p>
-
-      <div class="lab-grid">
-        <div class="lab-inputs card" style="background:var(--card-muted);">
-          <h4 style="margin-top:0;">Inputs</h4>
-          <div class="field">
-            <label for="mOpening">openingBalance (Recipe)</label>
-            <input id="mOpening" type="number" value="50000" oninput="recalcMetrics()">
-          </div>
-          <div class="field">
-            <label for="mInitInv">initialInvestments total (Recipe)</label>
-            <input id="mInitInv" type="number" value="100000" oninput="recalcMetrics()">
-          </div>
-          <div class="field">
-            <label for="mIncome">Σ income (sheet)</label>
-            <input id="mIncome" type="number" value="240000" oninput="recalcMetrics()">
-          </div>
-          <div class="field">
-            <label for="mExpense">Σ expense (sheet)</label>
-            <input id="mExpense" type="number" value="120000" oninput="recalcMetrics()">
-          </div>
-          <div class="field">
-            <label for="mInv">Σ counted investment (excludes PF)</label>
-            <input id="mInv" type="number" value="60000" oninput="recalcMetrics()">
-          </div>
-          <div class="field">
-            <label for="mPf">Σ provident fund rows (display only)</label>
-            <input id="mPf" type="number" value="36000" oninput="recalcMetrics()">
-          </div>
-          <button type="button" class="tab-btn" style="margin-top:4px;" onclick="resetMetricsDefaults()">Reset sample</button>
-        </div>
-
-        <div>
-          <div class="metric-out" id="metricOut"></div>
-          <div class="formula-box">
-            <strong>Canonical formulas</strong>
-            <code>investmentBalance = initialInvestments + Σ countedInvestment
-trackedLiquid     = Σ income − Σ expense − Σ countedInvestment
-liquidBalance     = openingBalance + trackedLiquid
-netWorth          = investmentBalance + liquidBalance
-providentFund     = Σ PF rows          // NOT in netWorth
-growthSinceStart  = netWorth − (initialInvestments + openingBalance)</code>
-          </div>
-        </div>
+    <!-- ========== DOMAIN & SCHEMA ========== -->
+    <div id="domain" class="tab-content" role="tabpanel">
+      <h3 class="section-title">Postgres Schema</h3>
+      <p class="lede">Canonical migration: <code>supabase/migrations/20261231_init_muffin_schema.sql</code></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Table</th><th>Key Columns</th><th>Indexes &amp; Constraints</th></tr></thead>
+          <tbody>
+            <tr><td><code>public.profiles</code></td><td><code>id</code> (PK â†’ <code>auth.users</code>), <code>opening_balance numeric(14,2)</code>, <code>tour_completed_at</code></td><td><code>updated_at</code> trigger</td></tr>
+            <tr><td><code>public.transactions</code></td><td><code>id uuid</code>, <code>user_id</code>, <code>type</code>, <code>date</code>, <code>category</code>, <code>amount numeric(14,2)</code>, <code>investment_type</code>, <code>comment</code>, <code>linked_transaction_id</code>, <code>legacy_row_id</code></td><td><code>(user_id, date desc)</code>, <code>(user_id, type, date desc)</code>, partial unique <code>(user_id, legacy_row_id)</code></td></tr>
+            <tr><td><code>public.recipe_investments</code></td><td><code>id uuid</code>, <code>user_id</code>, <code>type</code>, <code>amount &gt;= 0</code>, <code>legacy_id</code>, <code>sort_order</code></td><td><code>(user_id, sort_order, created_at)</code></td></tr>
+            <tr><td><code>public.recurring_rules</code></td><td><code>id uuid</code>, <code>user_id</code>, <code>name</code>, <code>type</code>, <code>category</code>, <code>amount &gt;= 0</code>, <code>day_of_month (1..31)</code>, <code>active</code>, <code>auto_prompt</code>, <code>last_logged_month</code>, <code>end_date</code>, <code>legacy_id</code></td><td>Check: <code>last_logged_month ~ '^\d{4}-\d{2}$'</code>, <code>end_date ~ '^\d{4}-\d{2}(-\d{2})?$'</code>, partial unique <code>(user_id, legacy_id)</code></td></tr>
+          </tbody>
+        </table>
       </div>
 
-      <div class="accordion" style="margin-top:16px;" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Monthly KPIs &amp; closing liquid</span>
-          <span class="meta">buildMonthlyKPIs</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          <p style="margin-top:0;">
-            Groups by <code>YYYY-MM</code>. Per month: income, spends, counted investment, expense-by-category.
-            Closing liquid rolls forward from Recipe opening balance:
+      <h3 class="section-title" style="margin-top:20px;">Zero-Dependency <code>.xlsx</code> / CSV / JSON Import</h3>
+      <div class="card">
+        <h4>Key Parsing Rules &amp; Gotchas</h4>
+        <ul style="margin:6px 0 0 18px;font-size:.88rem;color:var(--text-secondary);line-height:1.6;">
+          <li><strong>Google Sheets <code>.xlsx</code> Exports:</strong> <code>src/domain/xlsxReader.ts</code> reads the ZIP Central Directory (handles streaming bit-3 data descriptors), decompresses entries via <code>DecompressionStream('deflate-raw')</code>, normalizes relative <code>../</code> target paths, and parses XML with <code>DOMParser</code>.</li>
+          <li><strong>Excel Date Serials:</strong> Sheets exports month values like <code>2026-12</code> as serial numbers (e.g. <code>46357</code>). <code>shared/sheets.ts</code> normalizes <code>LastLoggedMonth</code> â†’ <code>YYYY-MM</code>, <code>EndDate</code> â†’ <code>YYYY-MM</code>/<code>YYYY-MM-DD</code>, and <code>CreatedAt</code> â†’ ISO string.</li>
+          <li><strong>Partial Unique Indexes:</strong> PostgREST <code>on_conflict</code> does not match partial indexes, so <code>importBackupBundle</code> fetches existing <code>legacy_row_id â†’ id</code> pairs once and splits into chunked inserts vs updates.</li>
+          <li><strong>Linked Redemption P/L:</strong> Legacy <code>mfn_pl_&lt;parentId&gt;</code> IDs are automatically resolved to <code>linked_transaction_id</code> UUIDs after insert.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ========== SECURITY & RLS ========== -->
+    <div id="security" class="tab-content" role="tabpanel">
+      <h3 class="section-title">Security Posture</h3>
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge ok">Row Level Security</span>
+          <h4>Strict Per-User Policies</h4>
+          <p>
+            Every table in <code>public</code> has <code>ENABLE ROW LEVEL SECURITY</code>, all privileges revoked from
+            <code>anon</code> and <code>public</code>, and explicit policies <code>TO authenticated</code> using
+            <code>(select auth.uid()) = user_id</code> (and <code>WITH CHECK</code> on <code>UPDATE</code> / <code>INSERT</code>).
           </p>
-<pre>liquidSavings_m = income_m − spends_m − investment_m
-closingLiquid_0 = openingBalance + liquidSavings_0
-closingLiquid_m = closingLiquid_(m-1) + liquidSavings_m</pre>
-          <p>Savings % helpers use income as the denominator (0 → 0%). PF never enters monthly investment.</p>
+        </div>
+        <div class="card">
+          <span class="badge ok">Minimal OAuth Scope</span>
+          <h4>No Drive / Sheets Access</h4>
+          <p>
+            Google Sign-In via Supabase Auth only requests basic identity (<code>openid email profile</code>).
+            No client secrets are shipped to the browser; only the public publishable key is bundled.
+          </p>
+        </div>
+        <div class="card">
+          <span class="badge info">Database Advisors</span>
+          <h4>0 Security Lints</h4>
+          <p>
+            Verified via Supabase Security Advisors: zero warnings/errors. All client-callable RPCs use
+            <code>SECURITY INVOKER</code> with locked <code>SET search_path = ''</code>.
+          </p>
+        </div>
+        <div class="card">
+          <span class="badge info">Modal &amp; PWA Hygiene</span>
+          <h4>NetworkOnly API Caching</h4>
+          <p>
+            Workbox in <code>vite.config.ts</code> enforces <code>NetworkOnly</code> for
+            <code>*.supabase.co/(rest|auth)/</code> so stale auth or financial responses are never served from cache.
+          </p>
         </div>
       </div>
+    </div>
 
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Investment breakup</span>
-          <span class="meta">buildInvestmentBreakup</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          Seeds from Recipe <code>getInitialInvestments()</code>, then adds counted sheet rows keyed by
-          <code>investmentType || category || 'Uncategorized'</code>. Home shows top 3; ChartModal pie shows full map.
-          PF omitted entirely.
-        </div>
+    <!-- ========== METRICS ========== -->
+    <div id="metrics" class="tab-content" role="tabpanel">
+      <h3 class="section-title">Financial Metrics Engine (<code>src/domain/metrics.ts</code>)</h3>
+      <p class="lede">All calculations are pure client-side TypeScript functions derived from loaded transactions and Recipe config.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metric</th><th>Formula</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Counted Investment</strong></td><td>Sum of <code>investment</code> rows excluding PF/EPF/PPF (<code>isCountedInvestment()</code>)</td></tr>
+            <tr><td><strong>Provident Fund</strong></td><td>Display-only sum of rows tagged <code>Provident Fund</code> / <code>PF</code> / <code>EPF</code> / <code>PPF</code></td></tr>
+            <tr><td><strong>Liquid Balance</strong></td><td><code>openingBalance + totalIncome âˆ’ totalSpends âˆ’ trackedInvestment</code></td></tr>
+            <tr><td><strong>Investment Balance</strong></td><td><code>sum(recipe.investments) + trackedInvestment</code></td></tr>
+            <tr><td><strong>Net Worth</strong></td><td><code>liquidBalance + investmentBalance</code></td></tr>
+            <tr><td><strong>Savings Rate %</strong></td><td><code>(trackedInvestment + trackedLiquid) / totalIncome Ã— 100</code></td></tr>
+            <tr><td><strong>Recurring Clamping</strong></td><td><code>min(dayOfMonth, daysInMonth(year, month))</code> (e.g. 31st â†’ Feb 28/29)</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
     <!-- ========== FRONTEND ========== -->
     <div id="frontend" class="tab-content" role="tabpanel">
-      <h3 class="section-title">Frontend Application Structure</h3>
-      <p class="lede">
-        Mobile-first shell (<code>max-w-lg</code>). <code>App.tsx</code> is a thin shell wired to
-        <code>useAuthSession</code>, <code>useSheetTransactions</code>, <code>usePlannerStore</code>,
-        and <code>useAppModals</code>. Navigation uses 4 tabs (<code>Home</code>, <code>Insights</code>,
-        <code>Ledger</code>, <code>Settings</code>) with a center <strong>+</strong> FAB.
-        Session boot shows <code>LoadingScreen</code>. Header shows a profile avatar popover for quick user info and logout.
-        Feature UI lives under <code>src/features/*</code>.
-      </p>
-
+      <h3 class="section-title">Navigation &amp; State</h3>
       <div class="grid-2">
         <div class="card">
-          <h4>Views</h4>
-          <ul>
-            <li><code>features/home</code> — Welcome greeting, KPI grid (with Avg Monthly Savings rate %), ChartModal (dual trendlines), More Details / PF</li>
-            <li><code>features/insights</code> — Unified Insights hub: Trends (with Ledger drill-down), Categories (SVG donut + ranking), and Planner (what-if scenarios)</li>
-            <li><code>features/ledger</code> — Date-grouped timeline + persistent <code>QuickAddStrip</code> (inline expense/income logger) + manage modal</li>
-            <li><code>features/settings</code> — Dedicated Settings tab (8 themes, 7 typography styles, mask toggle, Starting Balances / Recipe, guides, PWA install)</li>
-          </ul>
+          <h4>Bottom Floating Nav (<code>FloatingNav.tsx</code>)</h4>
+          <ol style="margin:6px 0 0 18px;font-size:.88rem;color:var(--text-secondary);line-height:1.7;">
+            <li><strong>Home</strong> (<code>home</code>) â€” KPIs &amp; MonthPicker</li>
+            <li><strong>Insights</strong> (<code>insights</code>) â€” Trends &amp; Categories + PDF FAB</li>
+            <li><strong>Center <code>+</code></strong> â€” Add transaction modal</li>
+            <li><strong>Planner</strong> (<code>planner</code>) â€” Current Month / Blank simulator</li>
+            <li><strong>Ledger</strong> (<code>ledger</code>) â€” Search, filters, swipe actions &amp; Import</li>
+          </ol>
         </div>
         <div class="card">
-          <h4>Cross-cutting &amp; Design System</h4>
-          <ul>
-            <li><code>features/settings/HeaderMenu</code> — Profile avatar trigger + user popover dialog</li>
-            <li><code>components/ui</code> — FloatingNav (frosted pill with active gradient capsule), SoftButton, ConfirmModal, LoadingScreen, MuffinIcon</li>
-            <li><code>shared/</code> — tabs, recipe sanitize, dates, Transaction DTO</li>
-            <li>Hooks: auth/sheet/planner/modals + theme, font, mask, recipe, PWA</li>
+          <h4>Profile Menu (<code>HeaderMenu.tsx</code>)</h4>
+          <ul style="margin:6px 0 0 18px;font-size:.88rem;color:var(--text-secondary);line-height:1.7;">
+            <li><strong>Settings</strong> â€” Opens <code>SettingsView</code> (12 themes, 7 fonts, Recipe, Recurring Rules, Import / Backup, Guides, Tour, Legal)</li>
+            <li><strong>Amounts Visible / Hidden</strong> â€” Quick mask toggle</li>
+            <li><strong>Log out</strong> â€” Ends Supabase session &amp; clears Recipe cache</li>
           </ul>
         </div>
       </div>
 
-      <div class="accordion" style="margin-top:14px;" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Theme &amp; Glassmorphism system</span>
-          <span class="meta">src/lib/themes.ts · src/index.css</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          Eight variants (4 light / 4 dark): Classic, Blueberry, Pistachio Matcha, Lavender Berry (light) and Double Chocolate,
-          Red Velvet, Midnight Blueberry, Midnight Emerald (dark). Applied via <code>data-theme</code> + optional <code>dark</code> class;
-          persisted as <code>muffinTheme</code>. Charts pull per-theme <code>chartColors</code>.
-          Frosted glassmorphism (<code>.nav-glass</code>, <code>.cozy-card</code>, <code>.glass-panel</code>) uses tuned <code>backdrop-filter</code>,
-          specular rim highlights, and ambient mesh canvas orbs.
-          Motion springs/variants centralized in <code>src/lib/motion.ts</code>.
-          <code>applyMuffinIconsToDocument</code> updates the tab favicon SVG and <code>theme-color</code>.
-        </div>
-      </div>
-
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Font system</span>
-          <span class="meta">src/lib/fonts.ts · useFont</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          Display/body font pairs (Muffin default, Josefin, Fredoka, Exo 2, Atkinson, Syne, Bricolage).
-          Persisted as <code>muffinFont</code>; bootstrapped inline in <code>index.html</code> before paint,
-          then owned by <code>FontProvider</code> / HeaderMenu.
-        </div>
-      </div>
-
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>PWA behavior</span>
-          <span class="meta">vite.config.ts · VitePWA</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          <ul style="margin:0; padding-left:1.1rem;">
-            <li><code>registerType: 'autoUpdate'</code></li>
-            <li>Static same-origin <code>/manifest.webmanifest</code> — do not replace with a blob URL (breaks WebAPK → shortcut fallback)</li>
-            <li>Manifest <code>theme_color</code> / <code>background_color</code> = canvas (<code>#FAF5EF</code>); runtime <code>theme-color</code> meta follows the active theme background</li>
-            <li>PNG icons 192/512 with separate <code>purpose: any</code> and <code>purpose: maskable</code>; Apple touch icon is PNG; status bar style <code>black-translucent</code></li>
-            <li>Workbox <code>globPatterns</code>: <code>js,css,ico,png,svg,woff2</code> — <code>index.html</code> is excluded from precache</li>
-            <li><code>navigateFallback: undefined</code>; document navigations use <code>NetworkFirst</code> so Edge Access / login challenges work</li>
-            <li>API routes (<code>/.netlify/functions/*</code>) are <code>NetworkOnly</code></li>
-            <li>Netlify headers: correct <code>Content-Type</code> + must-revalidate for manifest / <code>sw.js</code></li>
-            <li>Shell assets may cache; live KPIs always need network → function → Sheets</li>
-            <li>Install: early <code>beforeinstallprompt</code> in <code>index.html</code> → <code>usePwaInstall</code>; native prompt or <code>PwaInstallModal</code> (prefer <strong>Install app</strong> on Android)</li>
-            <li>Session boot UI: <code>LoadingScreen</code> (not a skeleton grid)</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Amount expression evaluator</span>
-          <span class="meta">src/domain/evaluateAmount.ts</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          <code>SmartAmountInput</code> wraps amount fields (Manage transaction + Planner) and can open
-          <code>AmountCalculatorModal</code>. Accepts BODMAS arithmetic and <code>%</code>
-          (e.g. <code>1000 * 18%</code> → 180). Safe evaluator — not <code>eval</code> of arbitrary JS.
-          Micro-haptics via <code>navigator.vibrate(8)</code> where supported.
-          Client ID helper for planner rows: <code>createId</code> in <code>src/domain/parseSheet.ts</code>
-          (sheet date parsing lives in <code>netlify/functions/transactions.ts</code>).
-        </div>
-      </div>
-
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Monthly Recurring &amp; SIPs Engine</span>
-          <span class="meta">src/domain/recurring.ts · useRecurringAutomation</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          <p>Enables zero-database scheduling of recurring expenses, incomes, and investment SIPs stored directly in the Google Sheet <code>Rules</code> tab.</p>
-          <ul style="margin:0; padding-left:1.1rem; margin-top:8px;">
-            <li><strong>Storage Protocol</strong>: Stored as tabular rows in the dedicated <code>Rules</code> sheet tab with first-class columns (<code>Id</code>, <code>Name</code>, <code>Type</code>, <code>Category</code>, <code>Amount</code>, <code>DayOfMonth</code>, <code>InvestmentType</code>, <code>Comment</code>, <code>Active</code>, <code>AutoPrompt</code>, <code>LastLoggedMonth</code>, <code>EndDate</code>, <code>CreatedAt</code>).</li>
-            <li><strong>Isolated Starting Balances</strong>: Separate from the <code>Recipe</code> tab so editing initial cash/investments never touches recurring schedules.</li>
-            <li><strong>Duplicate Prevention Guard</strong>: Pre-checks transaction ledger for matching category, amount, and billing cycle (<code>YYYY-MM</code>) before writing rows to sheet.</li>
-            <li><strong>Clamping Algorithm</strong>: <code>getDaysInMonth(year, month)</code> dynamically clamps scheduled days (e.g. 31st resolves to Feb 28/29, Apr 30).</li>
-            <li><strong>Cycle Key Tracking</strong>: Tracks <code>LastLoggedMonth</code> in format <code>YYYY-MM</code> to prevent duplicate logs across devices and sessions.</li>
-            <li><strong>Due State Engine</strong>: <code>calculateRecurringDueSummary(rules, today)</code> categorizes rules into <em>Due</em>, <em>Logged This Month</em>, <em>Upcoming</em>, and <em>Expired</em>.</li>
-            <li><strong>1-Tap Batch Logging</strong>: Banner on Home/Ledger allows 1-click batch writing of all due rules to the respective Google Sheet tabs with atomic per-rule completion tracking.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="callout">
-        <strong>Recompute trigger:</strong> metrics rebuild when sheet transactions or Recipe config change.
-        Planner overlays are view-local and never write to Sheets.
+      <h3 class="section-title" style="margin-top:20px;">Gotchas</h3>
+      <div class="card">
+        <p style="font-size:.88rem;color:var(--text-secondary);">
+          In <code>BackupModal.tsx</code>, state reset (<code>setPreview(null)</code>, <code>setSummary(null)</code>, etc.) must run inside
+          <code>useEffect(..., [open])</code> separately from the Escape-key listener (<code>[open, busy, onClose]</code>); combining them causes
+          <code>setBusy(true/false)</code> to wipe import previews and notices immediately.
+        </p>
       </div>
     </div>
 
-    <!-- ========== OPS ========== -->
+    <!-- ========== OPS & APK ========== -->
     <div id="ops" class="tab-content" role="tabpanel">
-      <h3 class="section-title">Deployment, Env &amp; Extensibility</h3>
-      <p class="lede">
-        Build → Netlify publish <code>dist</code> + functions. Local loop uses <code>netlify dev</code>
-        (Vite :5173 proxied behind :8888).
-      </p>
-
-      <div class="table-wrapper">
+      <h3 class="section-title">Environment, Deployment &amp; Android APK</h3>
+      <div class="table-wrap">
         <table>
-          <thead><tr><th>Variable</th><th>Required</th><th>Notes</th></tr></thead>
+          <thead><tr><th>Variable / Setting</th><th>Value</th></tr></thead>
           <tbody>
-            <tr>
-              <td><code>GOOGLE_CLIENT_ID</code></td>
-              <td>Yes</td>
-              <td>OAuth Web client ID</td>
-            </tr>
-            <tr>
-              <td><code>GOOGLE_CLIENT_SECRET</code></td>
-              <td>Yes</td>
-              <td>Server-only; never ship to Vite</td>
-            </tr>
-            <tr>
-              <td><code>GOOGLE_REDIRECT_URI</code></td>
-              <td>Yes</td>
-              <td>Local: <code>http://localhost:8888/.netlify/functions/auth-callback</code><br>
-                  Prod: <code>https://YOUR-SITE.netlify.app/.netlify/functions/auth-callback</code></td>
-            </tr>
-            <tr>
-              <td><code>SESSION_SECRET</code></td>
-              <td>Yes</td>
-              <td>Long random (<code>openssl rand -hex 32</code>); rotate = logout everyone</td>
-            </tr>
-            <tr>
-              <td><code>NETLIFY_SITE_ID</code> / <code>NETLIFY_AUTH_TOKEN</code></td>
-              <td>Optional</td>
-              <td>Point local Blobs at the real site store instead of FS fallback</td>
-            </tr>
+            <tr><td><code>VITE_SUPABASE_URL</code></td><td><code>https://&lt;PROJECT-REF&gt;.supabase.co</code></td></tr>
+            <tr><td><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></td><td><code>sb_publishable_...</code> (public frontend key)</td></tr>
+            <tr><td>Production URL</td><td><code>https://muffin-pro.netlify.app</code></td></tr>
+            <tr><td>Supabase Callback URI</td><td><code>https://&lt;PROJECT-REF&gt;.supabase.co/auth/v1/callback</code></td></tr>
+            <tr><td>Netlify Build</td><td><code>npm run build</code> â†’ publish <code>dist</code> (no Functions dir)</td></tr>
           </tbody>
         </table>
       </div>
 
-<pre style="margin-top:14px;"><span class="c"># netlify.toml (essentials)</span>
-[build]
-  command = "npm run build"   <span class="c"># tsc -b && vite build</span>
-  publish = "dist"
-  functions = "netlify/functions"
+      <pre class="tree">npm run dev              <span class="c"># Vite dev server (http://localhost:5173)</span>
+npm run build            <span class="c"># tsc -b &amp;&amp; vite build â†’ dist/</span>
+npm run build:mobile     <span class="c"># Build web bundle + cap sync android</span>
+npm run build:apk:debug  <span class="c"># Generates android/app/build/outputs/apk/debug/app-debug.apk</span></pre>
 
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200</pre>
-
-      <div class="grid-2" style="margin-top:14px;">
-        <div class="card">
-          <h4>Dev commands</h4>
-          <ul>
-            <li><code>npm install</code></li>
-            <li><code>npm run dev</code> — Netlify Dev + Vite</li>
-            <li><code>npm run build</code> / <code>preview</code></li>
-            <li><code>npm run showcase</code> — Playwright + PPT deck</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h4>After env changes</h4>
-          <p>Trigger a new Netlify deploy so functions pick up updated secrets. Keep production redirect URLs out of committed docs that secret-scanning may flag.</p>
-        </div>
-      </div>
-
-      <h4 style="margin:18px 0 8px; color:var(--primary); font-size:0.95rem;">Extension playbook</h4>
-      <div class="accordion open" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Add a new KPI</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          Extend <code>FinancialMetrics</code> / <code>MetricKey</code> → compute in <code>metrics.ts</code> →
-          card in <code>HomeView</code> → optional <code>ChartModal</code> kind.
-        </div>
-      </div>
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Add a sheet column</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          Update row mapping in <code>netlify/functions/transactions.ts</code>, templates under
-          <code>templates/</code>, and <code>SheetRowData</code>. Document header-row assumptions.
-        </div>
-      </div>
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>Swap the backend</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          Keep <code>src/api/client.ts</code> shapes stable; replace the transactions function with any
-          store that returns the same <code>Transaction[]</code> contract. Service-account auth is a
-          viable alternative to per-user refresh tokens (share the sheet with the SA email).
-        </div>
-      </div>
-      <div class="accordion" onclick="toggleAccordion(this)">
-        <div class="accordion-header">
-          <span>PF-like display-only buckets</span>
-          <span class="chev">▼</span>
-        </div>
-        <div class="accordion-content">
-          Extend matching in <code>providentFund.ts</code> (or generalize it) and keep carve-outs out of
-          <code>isCountedInvestment</code> consumers.
-        </div>
-      </div>
-
-      <div class="callout">
-        <strong>Known gaps (honest backlog):</strong> no automated tests/linters configured yet;
-        functions are JS (TS migration would improve DX); CSP / rate limits are natural hardening next steps.
+      <div class="card" style="margin-top:12px;">
+        <h4>Operational Notes</h4>
+        <ul style="margin:6px 0 0 18px;font-size:.88rem;color:var(--text-secondary);line-height:1.6;">
+          <li><strong>Android App Identity:</strong> <code>appName</code> is <code>Muffin Pro</code>; <code>appId</code> remains <code>com.rahulgouri.muffin</code> for install compatibility. <code>capacitor.config.ts</code> loads <code>https://muffin-pro.netlify.app</code> with <code>*.supabase.co</code> in <code>allowNavigation</code>.</li>
+          <li><strong>Java Version for Gradle:</strong> If system JDK is OpenJDK 25 and Gradle complains, set <code>JAVA_HOME</code> to Android Studio's bundled JDK (17/21) before running <code>npm run build:apk:debug</code>.</li>
+          <li><strong>Supabase Free Tier:</strong> Free projects auto-pause after 7 days of inactivity and can be resumed anytime from the dashboard.</li>
+        </ul>
       </div>
     </div>
 
     <p class="footer-note">
-      Companion to README §3 · <a href="https://muffin-pro.netlify.app/" target="_blank" rel="noopener" style="color:var(--primary); font-weight:700;">Live Site</a> · Vibe coded by Rahul Gouri, 2026 ·
-      <a href="/guide.html" style="color:var(--primary); font-weight:700;">User Guide</a> · <a href="/privacy.html" style="color:var(--primary); font-weight:700;">Privacy</a> · <a href="/terms.html" style="color:var(--primary); font-weight:700;">Terms</a>
+      Muffin Pro Technical Guide Â· <a href="https://muffin-pro.netlify.app/" target="_blank" rel="noopener" style="color:var(--primary); font-weight:700;">Live Site</a> Â· Independently built by Rahul Gouri, 2026 Â·
+      <a href="/guide.html" style="color:var(--primary); font-weight:700;">User Guide</a> Â· <a href="/privacy.html" style="color:var(--primary); font-weight:700;">Privacy</a> Â· <a href="/terms.html" style="color:var(--primary); font-weight:700;">Terms</a>
     </p>
   </div>
 
   <script>
-    const LAYER_DETAIL = {
-      spa: {
-        title: 'React SPA',
-        body: `Thin App shell wires useAuthSession / useSheetTransactions / usePlannerStore / useAppModals.
-Feature folders under src/features/*; shared domain under shared/. Client never holds Google secrets.
-Failure modes: AuthRequiredError → sign-in screen; NeedsSheetError → SheetOnboarding; soft banner if sheet tabs missing.`
-      },
-      edge: {
-        title: 'Netlify CDN + PWA shell',
-        body: `Serves hashed assets from dist. SPA redirect /* → /index.html (status 200) via Netlify.
-Service worker precaches js/css/ico/png/svg/woff2 (not index.html). Navigations are NetworkFirst; functions are NetworkOnly.
-Finance payloads are never durable offline truth — KPIs need a live function hop to Sheets.`
-      },
-      fn: {
-        title: 'Netlify Functions BFF',
-        body: `TypeScript adapters via withSession: verify session → load Blobs user record → OAuth2Client(refresh) → Sheets or mutate Blobs.
-Shared helpers under netlify/lib/*. Keep business math out of this layer; mutations return refreshed Transaction[].`
-      },
-      session: {
-        title: 'Session + user store',
-        body: `muffin_session: AES-256-GCM sealed JSON (sub, refreshToken, exp). Blobs store muffin-users keyed by Google sub holds spreadsheetId, recipe, tourCompletedAt.
-Local netlify dev without Blobs context falls back to .netlify/muffin-users/ on disk.`
-      },
-      sheets: {
-        title: 'Google Sheets',
-        body: `Human-editable ledger / database. Fixed tabs Income, Expense, Investment. Optional Id column on app-created books.
-Type from TYPE_BY_TAB (shared/). Mutations prefer rowId, then rowIndex + expectedRow fingerprint; responses include transactions[].`
-      }
-    };
-
-    const FLOW_STEPS = [
-      {
-        title: 'User opens dashboard',
-        actors: ['User', 'React'],
-        hot: ['User', 'React'],
-        detail: 'SPA boots Theme/Mask/Recipe providers, then calls getMe() with credentials included.',
-        code: 'GET /.netlify/functions/auth-me'
-      },
-      {
-        title: 'Session validated',
-        actors: ['React', 'auth-me', 'session'],
-        hot: ['auth-me', 'session'],
-        detail: 'Function unseals muffin_session. If missing/expired → 401 → SignInScreen.',
-        code: 'readSession(event) → { sub, refreshToken, … }'
-      },
-      {
-        title: 'Load sheet transactions',
-        actors: ['React', 'transactions', 'Blobs', 'Sheets'],
-        hot: ['transactions', 'Sheets'],
-        detail: 'GET transactions: Blobs → spreadsheetId; refresh token → access token; read three tabs.',
-        code: 'GET /.netlify/functions/transactions → Transaction[]'
-      },
-      {
-        title: 'Client metrics engine',
-        actors: ['React', 'metrics.ts'],
-        hot: ['metrics.ts'],
-        detail: 'buildFinancialMetrics(tx) + Recipe seeds. PF isolated. Home/Insights/Ledger render.',
-        code: 'const metrics = buildFinancialMetrics(transactions)'
-      },
-      {
-        title: 'User mutates a row',
-        actors: ['User', 'React'],
-        hot: ['User', 'React'],
-        detail: 'QuickAddStrip or ManageTransactionModal → create/update/delete via api.ts with tabName + rowData/rowIndex.',
-        code: 'POST|PUT|DELETE /.netlify/functions/transactions'
-      },
-      {
-        title: 'Sheets write',
-        actors: ['transactions', 'Sheets'],
-        hot: ['transactions', 'Sheets'],
-        detail: 'Function mutates the matching tab row. Optional expectedRow detects stale edits (404/conflict paths).',
-        code: 'GoogleSpreadsheet sheet.addRow / save / delete'
-      },
-      {
-        title: 'Refresh ledger',
-        actors: ['React', 'transactions'],
-        hot: ['React'],
-        detail: 'SPA re-GETs transactions and recomputes metrics. No server-side KPI cache.',
-        code: 'await getTransactions(); setMetrics(buildFinancialMetrics(…))'
-      },
-      {
-        title: 'Planner path (local only)',
-        actors: ['User', 'React', 'localStorage'],
-        hot: ['localStorage'],
-        detail: 'Planner CRUD never hits functions. Key: plannerTransactions. Overlay math for what-if scenarios.',
-        code: 'localStorage.setItem("plannerTransactions", JSON.stringify(…))'
-      }
-    ];
-
-    const AUTH_STEPS = [
-      {
-        title: 'Start OAuth',
-        actors: ['Browser', 'auth-start', 'Google'],
-        hot: ['auth-start', 'Google'],
-        detail: 'User hits Sign in → navigate to AUTH_START_URL. Function redirects to Google consent with offline access.',
-        code: 'GET /.netlify/functions/auth-start → 302 Google'
-      },
-      {
-        title: 'Consent & redirect',
-        actors: ['Google', 'auth-callback'],
-        hot: ['Google', 'auth-callback'],
-        detail: 'Google redirects to GOOGLE_REDIRECT_URI with authorization code (or error).',
-        code: 'GET …/auth-callback?code=…'
-      },
-      {
-        title: 'Code exchange',
-        actors: ['auth-callback', 'Google'],
-        hot: ['auth-callback'],
-        detail: 'Server exchanges code using CLIENT_ID/SECRET. Receives refresh (+ access) tokens. Secrets never touch the SPA.',
-        code: 'OAuth2Client.getToken(code)'
-      },
-      {
-        title: 'Seal session cookie',
-        actors: ['auth-callback', 'Browser'],
-        hot: ['auth-callback'],
-        detail: 'createSessionToken({ sub, email, name, picture, refreshToken }) → Set-Cookie: muffin_session=…; HttpOnly',
-        code: 'AES-256-GCM(SHA256(SESSION_SECRET), payload)'
-      },
-      {
-        title: 'SPA session hydrate',
-        actors: ['Browser', 'auth-me', 'Blobs'],
-        hot: ['auth-me', 'Blobs'],
-        detail: 'App loads; getMe returns user + needsSheet + recipe + showTour. Recipe hydrated into local cache.',
-        code: 'GET /.netlify/functions/auth-me'
-      },
-      {
-        title: 'Link or create sheet',
-        actors: ['User', 'sheet-link|create', 'Sheets', 'Blobs'],
-        hot: ['sheet-link|create', 'Blobs'],
-        detail: 'Onboarding persists spreadsheetId on Blobs user record. Subsequent transactions calls require it.',
-        code: 'POST sheet-link | sheet-create'
-      }
-    ];
-
-    let flowIndex = 0;
-    let authIndex = 0;
-    let flowTimer = null;
-
+    const TAB_IDS = ['overview', 'arch', 'api', 'domain', 'security', 'metrics', 'frontend', 'ops'];
     function showTab(event, id) {
-      document.querySelectorAll('.tab-btn').forEach((btn) => btn.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach((content) => content.classList.remove('active'));
-      const btn = event?.currentTarget || document.querySelector(`.tab-btn[data-tab="${id}"]`);
-      if (btn) btn.classList.add('active');
-      const panel = document.getElementById(id);
-      if (panel) panel.classList.add('active');
-      history.replaceState(null, '', '#' + id);
-      if (id === 'metrics') recalcMetrics();
-      if (id === 'arch') renderFlow();
-      if (id === 'security') renderAuth();
-    }
-
-    function showTabById(id) {
-      const btn = document.querySelector(`.tab-btn[data-tab="${id}"]`);
-      showTab({ currentTarget: btn }, id);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function toggleAccordion(element) {
-      element.classList.toggle('open');
-    }
-
-    function selectLayer(el) {
-      document.querySelectorAll('.arch-layer').forEach((n) => n.classList.remove('active'));
-      el.classList.add('active');
-      const key = el.getAttribute('data-layer');
-      const d = LAYER_DETAIL[key];
-      const box = document.getElementById('archDetail');
-      box.innerHTML = `<h4>${d.title}</h4><p style="margin:0; white-space:pre-wrap;">${d.body}</p>`;
-    }
-
-    function renderStep(steps, index, trackId, panelId, labelId) {
-      const step = steps[index];
-      document.getElementById(labelId).textContent = `Step ${index + 1} / ${steps.length}`;
-      const track = document.getElementById(trackId);
-      track.innerHTML = steps
-        .map((_, i) => {
-          const cls = i < index ? 'done' : i === index ? 'current' : '';
-          return `<div class="flow-dot ${cls}"></div>`;
-        })
-        .join('');
-      const chips = step.actors
-        .map((a) => `<span class="actor-chip ${step.hot.includes(a) ? 'hot' : ''}">${a}</span>`)
-        .join('');
-      document.getElementById(panelId).innerHTML = `
-        <div class="actors">${chips}</div>
-        <h4>${step.title}</h4>
-        <p>${step.detail}</p>
-        <pre>${step.code}</pre>
-      `;
-    }
-
-    function renderFlow() {
-      renderStep(FLOW_STEPS, flowIndex, 'flowTrack', 'flowPanel', 'flowStepLabel');
-    }
-    function renderAuth() {
-      renderStep(AUTH_STEPS, authIndex, 'authTrack', 'authPanel', 'authStepLabel');
-    }
-
-    function flowNext() {
-      flowIndex = (flowIndex + 1) % FLOW_STEPS.length;
-      renderFlow();
-    }
-    function flowPrev() {
-      flowIndex = (flowIndex - 1 + FLOW_STEPS.length) % FLOW_STEPS.length;
-      renderFlow();
-    }
-    function flowPlay() {
-      if (flowTimer) {
-        clearInterval(flowTimer);
-        flowTimer = null;
-        return;
+      if (!TAB_IDS.includes(id)) id = 'overview';
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-tab') === id;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      document.querySelectorAll('.tab-content').forEach((panel) => {
+        panel.classList.toggle('active', panel.id === id);
+      });
+      if (event) {
+        history.replaceState(null, '', '#' + id);
       }
-      flowTimer = setInterval(() => {
-        flowNext();
-        if (flowIndex === 0) {
-          clearInterval(flowTimer);
-          flowTimer = null;
-        }
-      }, 1600);
     }
-
-    function authNext() {
-      authIndex = (authIndex + 1) % AUTH_STEPS.length;
-      renderAuth();
-    }
-    function authPrev() {
-      authIndex = (authIndex - 1 + AUTH_STEPS.length) % AUTH_STEPS.length;
-      renderAuth();
-    }
-
-    function inr(n) {
-      const sign = n < 0 ? '-' : '';
-      const abs = Math.abs(Math.round(n));
-      return sign + '₹' + abs.toLocaleString('en-IN');
-    }
-
-    function recalcMetrics() {
-      const opening = Number(document.getElementById('mOpening').value) || 0;
-      const initInv = Number(document.getElementById('mInitInv').value) || 0;
-      const income = Number(document.getElementById('mIncome').value) || 0;
-      const expense = Number(document.getElementById('mExpense').value) || 0;
-      const inv = Number(document.getElementById('mInv').value) || 0;
-      const pf = Number(document.getElementById('mPf').value) || 0;
-
-      const investmentBalance = initInv + inv;
-      const trackedLiquid = income - expense - inv;
-      const liquidBalance = opening + trackedLiquid;
-      const netWorth = investmentBalance + liquidBalance;
-      const starting = initInv + opening;
-      const growth = netWorth - starting;
-      const growthPct = starting === 0 ? 0 : (growth / Math.abs(starting)) * 100;
-      const savingsRate = income === 0 ? 0 : ((inv + trackedLiquid) / income) * 100;
-
-      const rows = [
-        { name: 'investmentBalance', val: inr(investmentBalance) },
-        { name: 'trackedLiquid', val: inr(trackedLiquid) },
-        { name: 'liquidBalance', val: inr(liquidBalance) },
-        { name: 'netWorth', val: inr(netWorth), accent: true },
-        { name: 'providentFundBalance', val: inr(pf), muted: true },
-        { name: 'growthSinceStart', val: inr(growth) },
-        { name: 'growthSinceStartPct', val: growthPct.toFixed(1) + '%' },
-        { name: 'savingsRate (lifetime)', val: savingsRate.toFixed(1) + '%' },
-        { name: 'netWorth if PF were included (counterfactual)', val: inr(netWorth + pf), muted: true },
-      ];
-
-      document.getElementById('metricOut').innerHTML = rows
-        .map(
-          (r) =>
-            `<div class="metric-row ${r.accent ? 'accent' : ''} ${r.muted ? 'muted' : ''}">
-              <span class="name">${r.name}</span>
-              <span class="val">${r.val}</span>
-            </div>`
-        )
-        .join('');
-    }
-
-    function resetMetricsDefaults() {
-      document.getElementById('mOpening').value = 50000;
-      document.getElementById('mInitInv').value = 100000;
-      document.getElementById('mIncome').value = 240000;
-      document.getElementById('mExpense').value = 120000;
-      document.getElementById('mInv').value = 60000;
-      document.getElementById('mPf').value = 36000;
-      recalcMetrics();
-    }
-
-    // Init
-    selectLayer(document.querySelector('.arch-layer.active'));
-    renderFlow();
-    renderAuth();
-    recalcMetrics();
-
-    const hash = (location.hash || '').replace('#', '');
-    if (hash && document.getElementById(hash)) {
-      showTabById(hash);
-    }
+    window.addEventListener('DOMContentLoaded', () => {
+      const hash = location.hash.replace('#', '');
+      if (TAB_IDS.includes(hash)) showTab(null, hash);
+    });
   </script>
 </body>
 </html>

@@ -88,7 +88,7 @@ export function PwaInstallModal({
                     id="install-modal-title"
                     className="font-display text-base font-bold text-text"
                   >
-                    Install Muffin PWA
+                    Install Muffin Pro
                   </h2>
                   <p className="text-xs text-text-secondary">
                     Add to your home screen for an app-like experience
@@ -243,7 +243,7 @@ export function PwaInstallModal({
                       2
                     </span>
                     <p className="pt-0.5 text-text-secondary">
-                      Click the <strong className="text-text">Install Muffin</strong> icon (
+                      Click the <strong className="text-text">Install Muffin Pro</strong> icon (
                       <Download className="inline h-3.5 w-3.5 text-primary" />) or browser menu options.
                     </p>
                   </div>

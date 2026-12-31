@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { pageTransition } from '../../lib/motion';
 import { MuffinIcon } from './MuffinIcon';
+import { ProBadge } from './ProBadge';
 
 /** Full-viewport boot splash while the session is resolving. */
 export function LoadingScreen() {
@@ -10,7 +11,7 @@ export function LoadingScreen() {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label="Loading Muffin"
+      aria-label="Loading Muffin Pro"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <motion.div
@@ -54,7 +55,10 @@ export function LoadingScreen() {
 
         <h1 className="mt-5 font-display text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">
           <span className="bg-gradient-to-br from-primary-muted via-primary to-primary-muted bg-clip-text text-transparent">
-            Muffin
+          <span className="flex items-center justify-center gap-2">
+            <span>Muffin</span>
+            <ProBadge size="sm" />
+          </span>
           </span>
         </h1>
         <p className="mt-2 text-sm text-text-secondary">Warming the oven…</p>
